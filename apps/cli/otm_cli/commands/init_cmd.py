@@ -32,10 +32,16 @@ def _emit_template_list() -> None:
             console.print(f"    category: {safe(info.category_label)}")
 
 
+def _quote_powershell_path(path: str) -> str:
+    # PowerShell treats typographic single quotes as string delimiters too.
+    escapes = str.maketrans({quote: quote * 2 for quote in "'‘’‚‛"})
+    return "'" + path.translate(escapes) + "'"
+
+
 def _emit_init_result(res: InitResult) -> None:
     """Mensagem final após criar o ficheiro (template vs blank)."""
     path = str(res.path.resolve())
-    quoted_path = "'" + path.replace("'", "''") + "'" if os.name == "nt" else shlex.quote(path)
+    quoted_path = _quote_powershell_path(path) if os.name == "nt" else shlex.quote(path)
     if res.message_key == "template":
         console.print(f"[green]Template[/green] [cyan]{safe(res.template_id)}[/cyan] → {safe(res.path.resolve())}")
         if res.suggested_pack:
