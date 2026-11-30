@@ -418,9 +418,10 @@ def scan_node_express_repo(root: Path) -> dict[str, Any]:
     for path, text in files:
         rel = path.relative_to(root)
         if path.suffix.lower() == ".py":
-            inferences.extend(_scan_python_file(text, rel))
+            found = _scan_python_file(text, rel)
         else:
-            inferences.extend(_scan_js_file(text, rel))
+            found = _scan_js_file(text, rel)
+        inferences.extend({**item, "source_path": rel.as_posix()} for item in found)
         if len(corpus_chunks) < 40:
             corpus_chunks.append(f"{rel}: {text[:400]}")
 

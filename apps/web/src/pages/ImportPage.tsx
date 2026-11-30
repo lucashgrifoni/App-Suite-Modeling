@@ -1,7 +1,7 @@
-import { useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { importArtifact } from "../api/otmApi";
+import { importArtifact, validateDocument } from "../api/otmApi";
 import { apiErrorMessage } from "../api/apiErrorMessage";
 import { OpenApiReimport } from "../components/import/OpenApiReimport";
 import { Alert } from "../components/ui/Alert";
@@ -17,29 +17,39 @@ import { useToast } from "../context/ToastContext";
 import { useConfirmReplaceModel } from "../hooks/useConfirmReplaceModel";
 import { fileMatchesAccept } from "../utils/fileAccept";
 import { hashDocument } from "../utils/documentIdentity";
-import { readImportReview, saveImportReview } from "../utils/importReviewStorage";
+import { clearImportReview, readImportReview, saveImportReview } from "../utils/importReviewStorage";
 import { clearWizardStep } from "../utils/wizardStepStorage";
 import type { ArtifactImportKind, ArtifactInference, ExplanationRecord } from "../types/api";
 import type { OtmDocument } from "../types/document";
 
+type ImportKind = ArtifactImportKind | "canonical";
+
 export function ImportPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { document: sessionDocument, setDocument } = useSession();
+  const { document: sessionDocument, setDocument, setAnalysis } = useSession();
   const toast = useToast();
   const confirmReplaceModel = useConfirmReplaceModel();
 
-  const KINDS: { value: ArtifactImportKind; labelKey: string; accept: string }[] = [
+  const KINDS: { value: ImportKind; labelKey: string; accept: string }[] = [
+    { value: "canonical", labelKey: "import.kindCanonical", accept: ".json" },
     { value: "openapi", labelKey: "import.kindOpenapi", accept: ".yaml,.yml,.json" },
     { value: "terraform", labelKey: "import.kindTerraform", accept: ".tf" },
     { value: "kubernetes", labelKey: "import.kindKubernetes", accept: ".yaml,.yml" },
   ];
 
-  const [kind, setKind] = useState<ArtifactImportKind>("openapi");
+  const [kind, setKind] = useState<ImportKind>("openapi");
   const [file, setFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   /**
    * Seeded from sessionStorage, because this panel is the review step the product tells the
@@ -75,13 +85,13 @@ export function ImportPage() {
    * A `.yaml` that both OpenAPI and Kubernetes accept survives the switch: only a selection
    * the app has just declared unacceptable is discarded.
    */
-  function changeKind(next: ArtifactImportKind) {
+  function changeKind(next: ImportKind) {
     setKind(next);
     const accepted = KINDS.find((k) => k.value === next)?.accept ?? "";
+    setError(null);
     if (!file || fileMatchesAccept(file.name, accepted)) return;
     setFile(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
-    setError(null);
     toast.info(t("import.selectionClearedByType", { name: file.name, accepted }));
   }
 
@@ -93,14 +103,43 @@ export function ImportPage() {
       toast.warning(msg);
       return;
     }
-    if (!confirmReplaceModel()) return;
+    if (loading || (kind !== "canonical" && !confirmReplaceModel())) return;
     setError(null);
     setLoading(true);
-    setInferences(null);
-    setUnknowns(null);
-    setStructuredExplanations(null);
     try {
+      if (kind === "canonical") {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(await file.text());
+        } catch {
+          const msg = t("import.canonicalReadError");
+          setError(msg);
+          toast.error(msg);
+          return;
+        }
+
+        const validation = await validateDocument(parsed);
+        if (!mounted.current) return;
+        const model = validation.valid ? normalizeSessionDocument(parsed) : null;
+        if (!model) {
+          const msg = t("import.canonicalReadError");
+          setError(msg);
+          toast.error(msg);
+          return;
+        }
+
+        if (!confirmReplaceModel()) return;
+        setDocument(model);
+        setAnalysis(null);
+        clearWizardStep();
+        clearImportReview();
+        toast.success(t("import.canonicalOpened"));
+        navigate("/review");
+        return;
+      }
+
       const res = await importArtifact(kind, file);
+      if (!mounted.current) return;
       const draft = res.document as unknown as OtmDocument;
       setDocument(draft);
       // The draft has never been reviewed, so the wizard opens at step 1 instead of at
@@ -124,6 +163,7 @@ export function ImportPage() {
       }
       toast.success(t("import.toastImported"));
     } catch (err) {
+      if (!mounted.current) return;
       const msg = apiErrorMessage(err, t, "import.toastFail");
       setError(msg);
       toast.error(msg);
@@ -152,7 +192,8 @@ export function ImportPage() {
               <Select
                 id="kind"
                 value={kind}
-                onChange={(e) => changeKind(e.target.value as ArtifactImportKind)}
+                disabled={loading}
+                onChange={(e) => changeKind(e.target.value as ImportKind)}
                 className="mt-1 w-full max-w-md"
               >
                 {KINDS.map((k) => (
@@ -176,6 +217,7 @@ export function ImportPage() {
                   id="file"
                   ref={fileInputRef}
                   type="file"
+                  disabled={loading}
                   accept={meta?.accept}
                   className="mx-auto block w-full max-w-sm text-sm text-otm-text-muted file:mr-3 file:rounded-otm-md file:border file:border-otm-border file:bg-otm-surface-2 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-otm-text"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -190,7 +232,7 @@ export function ImportPage() {
 
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={loading}>
-                {loading ? t("import.submitLoading") : t("import.submit")}
+                {loading ? t("import.submitLoading") : t(kind === "canonical" ? "import.openModel" : "import.submit")}
               </Button>
               <Button type="button" variant="secondary" onClick={() => navigate("/wizard")}>
                 {t("import.goWizard")}

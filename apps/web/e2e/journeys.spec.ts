@@ -313,7 +313,7 @@ test("jornada export com análise enriquecida: markdown contém secções guiada
   );
 
   await page.goto("/export");
-  await page.getByRole("button", { name: "Gerar ficheiros" }).click();
+  await page.getByRole("button", { name: "Gerar arquivos" }).click();
   await expect(page.getByTestId("export-download-section")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Descarregar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Baixar arquivos" })).toBeVisible();
 });

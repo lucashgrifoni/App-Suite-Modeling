@@ -21,6 +21,7 @@ from reportlab.platypus import (
     Flowable,
     Frame,
     HRFlowable,
+    KeepInFrame,
     PageBreak,
     PageTemplate,
     Paragraph,
@@ -44,6 +45,7 @@ from .treatment_overview import (
 _PAGE_W, _PAGE_H = A4
 _LEFT = 42
 _WIDTH = _PAGE_W - 2 * _LEFT
+_BODY_HEIGHT = _PAGE_H - 158
 _INK = "#0B1220"
 _DARK = "#16201C"
 _BODY = "#263B34"
@@ -629,7 +631,10 @@ class _Report:
                 ),
             ]
         )
-        return story
+        section, *content = story
+        # Keep the cover navigation with the summary. Retain the section marker outside the
+        # container so ReportLab registers the cover bookmark and footer label.
+        return [section, KeepInFrame(_WIDTH, _BODY_HEIGHT, content, mode="shrink")]
 
     def ranking(self) -> list[Flowable]:
         title = (
@@ -1122,7 +1127,7 @@ class _Report:
             author="App Suite Modeling",
             allowSplitting=True,
         )
-        frame = Frame(_LEFT, 64, _WIDTH, _PAGE_H - 158, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
+        frame = Frame(_LEFT, 64, _WIDTH, _BODY_HEIGHT, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
         report.addPageTemplates(
             PageTemplate(id="risk-report", frames=[frame], onPage=self._header, onPageEnd=self._footer)
         )

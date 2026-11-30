@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shlex
 from pathlib import Path
 from typing import Annotated
 
@@ -30,19 +32,31 @@ def _emit_template_list() -> None:
             console.print(f"    category: {safe(info.category_label)}")
 
 
+def _quote_powershell_path(path: str) -> str:
+    # PowerShell treats typographic single quotes as string delimiters too.
+    escapes = str.maketrans({quote: quote * 2 for quote in "'‘’‚‛"})
+    return "'" + path.translate(escapes) + "'"
+
+
 def _emit_init_result(res: InitResult) -> None:
     """Mensagem final após criar o ficheiro (template vs blank)."""
+    path = str(res.path.resolve())
+    quoted_path = _quote_powershell_path(path) if os.name == "nt" else shlex.quote(path)
     if res.message_key == "template":
         console.print(f"[green]Template[/green] [cyan]{safe(res.template_id)}[/cyan] → {safe(res.path.resolve())}")
         if res.suggested_pack:
-            console.print(f"Suggestion: [cyan]otm analyze {safe(res.path)} --pack {safe(res.suggested_pack)}[/cyan]")
+            console.print(
+                f"Suggestion: [cyan]otm analyze {safe(quoted_path)} --pack {safe(res.suggested_pack)}[/cyan]",
+                soft_wrap=True,
+            )
         else:
-            console.print(f"Next step: [cyan]otm validate {safe(res.path)}[/cyan]")
+            console.print(f"Next step: [cyan]otm validate {safe(quoted_path)}[/cyan]", soft_wrap=True)
     else:
         console.print(
             f"[green]Created[/green] {safe(res.path.resolve())}\n"
-            f"Next step: [cyan]otm validate {safe(res.path)}[/cyan] "
-            "(or [cyan]otm init -t saas-web[/cyan])"
+            f"Next step: [cyan]otm validate {safe(quoted_path)}[/cyan] "
+            "(or [cyan]otm init -t saas-web[/cyan])",
+            soft_wrap=True,
         )
 
 

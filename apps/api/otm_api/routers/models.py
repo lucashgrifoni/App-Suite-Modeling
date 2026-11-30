@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 from otm_core_schema import diff_documents
 from otm_core_schema.diff import ThreatModelDiff
 from otm_core_schema.model_quality_precheck import assess_model_precheck
@@ -9,6 +9,7 @@ from otm_threat_engine.comparison_models import ThreatModelComparisonResult
 from otm_threat_engine.methodology_completeness import assess_methodology_completeness
 from otm_threat_engine.result import AnalysisResult
 
+from otm_api.error_locale import get_api_error_locale
 from otm_api.error_models import API_ERROR_RESPONSES
 from otm_api.routers._errors import (
     analysis_from_payload_or_422,
@@ -137,9 +138,11 @@ def compare_models(body: CompareBody) -> ThreatModelComparisonResult:
     summary="Recommend methodology / engine",
     description="Suggests a methodology based on document context.",
 )
-def recommend_methodology_for_model(body: DocumentBody) -> RecommendMethodologyResponse:
+def recommend_methodology_for_model(body: DocumentBody, request: Request) -> RecommendMethodologyResponse:
     doc = document_from_payload_or_422(body.document)
-    rec = recommend_methodology(doc)
+    rec = recommend_methodology(
+        doc, locale=get_api_error_locale() if request.headers.get("accept-language") else "pt-BR"
+    )
     return RecommendMethodologyResponse(
         methodology=rec.methodology,
         reason=rec.reason,
@@ -160,7 +163,7 @@ def recommend_methodology_for_model(body: DocumentBody) -> RecommendMethodologyR
     description="Runs the STRIDE engine, trust boundaries, and risk; optional industry pack.",
     response_description="Serialized `AnalysisResult` JSON.",
 )
-def analyze_model(body: AnalyzeBody) -> AnalysisResult:
+def analyze_model(body: AnalyzeBody, request: Request) -> AnalysisResult:
     doc = document_from_payload_or_422(body.document)
     try:
         result = run_analysis(
@@ -168,6 +171,7 @@ def analyze_model(body: AnalyzeBody) -> AnalysisResult:
             pack_id=body.pack_id,
             methodology=body.methodology,
             auto_recommend_methodology=body.auto_recommend_methodology,
+            recommendation_locale=get_api_error_locale() if request.headers.get("accept-language") else "pt-BR",
         )
     except FileNotFoundError as e:
         raise raise_pack_not_found(body.pack_id) from e
