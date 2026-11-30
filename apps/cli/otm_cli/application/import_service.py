@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Callable
-from pathlib import Path
+from hashlib import blake2s
+from pathlib import Path, PurePosixPath
 from typing import Any, TypeVar
 
 import yaml
@@ -253,8 +255,7 @@ def _short_file_id(file_path: str) -> str:
     return _slug(name)[:24]
 
 
-#: The scanner reports the file it found a signal in as the first backtick-quoted span of the
-#: inference message; there is no dedicated field to read.
+# Older scan JSON placed the source file in the last quoted span of these messages.
 _INFERENCE_FILE_RE = re.compile(r"`([^`]+)`")
 
 
@@ -270,17 +271,26 @@ class _RepoSignals:
 def _repo_signals(inferences: list[Any]) -> _RepoSignals:
     signals = _RepoSignals()
     for inf in inferences:
-        msg = inf.get("message") or ""
-        file_match = _INFERENCE_FILE_RE.search(msg)
-        # No file means the inference cannot be attached to a component, so every branch
-        # below re-tests it rather than acting on an empty path.
-        file_path = file_match.group(1) if file_match else ""
         kind = inf.get("kind")
-        if kind == "route" and file_path:
+        if kind not in {"route", "session", "admin_route"}:
+            continue
+        source = inf.get("source_path")
+        if isinstance(source, str) and source:
+            path = source
+        else:
+            quoted = _INFERENCE_FILE_RE.findall(inf.get("message") or "")
+            if not quoted:
+                continue
+            path = quoted[-1]
+        relative = PurePosixPath(path.replace("\\", "/"))
+        if not relative.name or relative.is_absolute():
+            continue
+        file_path = relative.as_posix()
+        if kind == "route":
             signals.routes_by_file.setdefault(file_path, []).append(inf.get("evidence") or "")
-        elif kind == "session" and file_path:
+        elif kind == "session":
             signals.session_files.add(file_path)
-        elif kind == "admin_route" and file_path:
+        elif kind == "admin_route":
             signals.admin_files.add(file_path)
     return signals
 
@@ -296,15 +306,20 @@ def _draft_components(signals: _RepoSignals) -> tuple[list[dict[str, Any]], list
     ]
     member_ids: list[str] = []
     file_to_component_id: dict[str, str] = {}
-    session_only = [f for f in signals.session_files if f not in signals.routes_by_file]
-    interesting_files = list(signals.routes_by_file.keys()) + session_only
+    session_only = sorted(signals.session_files.difference(signals.routes_by_file))
+    interesting_files = list(signals.routes_by_file) + session_only
+    stems = Counter(_short_file_id(path) for path in interesting_files)
     for file_path in interesting_files[:_DRAFT_MAX_COMPONENTS]:
-        comp_id = f"svc_{_short_file_id(file_path)}"
+        stem = _short_file_id(file_path)
+        comp_id = f"svc_{stem}"
+        if stems[stem] > 1:
+            path_id = blake2s(file_path.encode("utf-8"), digest_size=8).hexdigest()
+            comp_id += f"-{path_id}"
         file_to_component_id[file_path] = comp_id
         components.append(
             {
                 "id": comp_id,
-                "name": Path(file_path).name,
+                "name": PurePosixPath(file_path).name,
                 "kind": "process",
             }
         )
@@ -421,5 +436,6 @@ def scan_payload_to_draft_yaml(payload: dict[str, Any]) -> str:
         "# Gerado por: otm import repo --draft-out\n"
         "# Draft semente — edite componentes, fronteiras, fluxos e ativos antes de `otm analyze`.\n"
     )
+    ThreatModelDocument.model_validate(document)
     body = yaml.safe_dump(document, sort_keys=False, allow_unicode=True)
     return header + body

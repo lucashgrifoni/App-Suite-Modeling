@@ -83,6 +83,7 @@ function topLevelEnvelope(body: unknown): Record<string, unknown> | undefined {
  */
 const REWORDED_CODES: ReadonlySet<string> = new Set([
   "IMPORT_ARTIFACT_INVALID",
+  "IMPORT_CANONICAL_MODEL",
   "OPENAPI_REIMPORT_INVALID",
   "PDF_DEPENDENCY",
 ]);

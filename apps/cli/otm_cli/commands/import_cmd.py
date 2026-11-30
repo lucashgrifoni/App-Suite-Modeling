@@ -8,6 +8,7 @@ from typing import Annotated, Any
 
 import typer
 from otm_artifact_import import kubernetes_manifest_files
+from pydantic import ValidationError
 from rich.panel import Panel
 
 from otm_cli.application import import_service as import_app
@@ -90,11 +91,23 @@ def _scanned_sources(payload: dict[str, Any]) -> tuple[Path, ...]:
 def _emit_repo_scan(payload: dict[str, Any], *, json_out: Path | None, draft_out: Path | None) -> None:
     """Write whichever artifacts were asked for; with neither, show the payload on screen."""
     sources = _scanned_sources(payload)
+    try:
+        yaml_text = import_app.scan_payload_to_draft_yaml(payload) if draft_out else None
+    except ValidationError as e:
+        exit_on_cli_error(
+            console,
+            CliUserError(
+                failed="generating the repository model draft.",
+                cause="the inferred draft did not pass model validation.",
+                next_step="run the scan with --json-out only to review the inferred data.",
+                validation_detail=str(e),
+            ),
+        )
+        return
     if json_out:
         _write_json_or_exit(payload=payload, output=json_out, sources=sources)
         console.print(f"[green]Scan repo[/green] → {safe(json_out.resolve())}")
-    if draft_out:
-        yaml_text = import_app.scan_payload_to_draft_yaml(payload)
+    if draft_out and yaml_text is not None:
         _write_text_or_exit(content=yaml_text, output=draft_out, sources=sources)
         console.print(f"[green]Draft[/green] → {safe(draft_out.resolve())}")
     if not json_out and not draft_out:

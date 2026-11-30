@@ -140,8 +140,8 @@ export function TemplatesPage() {
         description={t("templates.description")}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="sm:col-span-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(13rem,1fr)_minmax(0,1fr)]">
+        <div className="min-w-0 sm:col-span-2 xl:col-span-1">
           <Label htmlFor="tpl-search">{t("templates.search")}</Label>
           <Input
             id="tpl-search"

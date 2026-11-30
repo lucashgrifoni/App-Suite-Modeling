@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 import yaml
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from otm_artifact_import.openapi_import import CanonicalModelInOpenApiError
 from otm_artifact_import.openapi_reimport import OpenApiReimportPreview, preview_openapi_reimport
 from otm_artifact_import.types import ArtifactImportResult
 from starlette.concurrency import run_in_threadpool
@@ -18,6 +19,7 @@ from otm_api.api_error_messages import (
     msg_import_not_utf8,
     msg_import_too_large,
 )
+from otm_api.error_locale import get_api_error_locale
 from otm_api.error_models import API_ERROR_RESPONSES
 from otm_api.routers._errors import document_from_payload_or_422, error_detail
 from otm_api.schemas.bodies import ArtifactImportResponse, InferenceRecordBody
@@ -181,6 +183,17 @@ async def _draft_from_upload(
             status_code=status.HTTP_400_BAD_REQUEST,
             code="IMPORT_NOT_UTF8",
             message=msg_import_not_utf8(),
+        ) from e
+    except CanonicalModelInOpenApiError as e:
+        message = (
+            "Este arquivo é um modelo OTM. Em Importar, selecione Abrir modelo (JSON)."
+            if get_api_error_locale() == "pt-BR"
+            else "This file is an OTM model. On the Import page, select Open model (JSON)."
+        )
+        raise _import_error(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="IMPORT_CANONICAL_MODEL",
+            message=message,
         ) from e
     except ValueError as e:
         # A mensagem do importador é acionável mas está escrita em português fixo, e saía

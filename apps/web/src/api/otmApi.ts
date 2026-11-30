@@ -60,7 +60,7 @@ export async function instantiateTemplate(
 }
 
 export async function validateDocument(
-  document: OtmDocument,
+  document: unknown,
 ): Promise<ValidateResponse> {
   return apiFetch("/v1/models/validate", {
     method: "POST",
@@ -125,9 +125,11 @@ export async function analyzeDocument(
 
 export async function recommendMethodology(
   document: OtmDocument,
+  locale?: string,
 ): Promise<MethodologyRecommendation> {
   return apiFetch("/v1/models/recommend-methodology", {
     method: "POST",
+    headers: locale ? { "Accept-Language": locale } : undefined,
     json: { document },
   });
 }

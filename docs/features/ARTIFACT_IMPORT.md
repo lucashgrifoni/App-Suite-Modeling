@@ -63,6 +63,10 @@ Na interface local, abra um modelo criado a partir de OpenAPI e acesse **Importa
 
 `otm import repo` é um varredor heurístico **leve** sobre fontes Node/Express (`routes`, `upload`, `session`, `external fetch`, `eval`). A saída principal é o JSON de **inferências** (`--json-out`); use `--draft-out` para também emitir um `.otm.yaml` *semente* derivado dessas inferências (componentes-fronteira, ativos placeholder e fluxos a partir de rotas detectadas). O *draft* é deliberadamente mínimo — encadeia diretamente em `otm validate` / `otm analyze`, mas existe para ser editado por um humano, não como "modelo pronto".
 
+## Reabrir um modelo no navegador
+
+Em **Exportar**, baixe **Documento (JSON)**. Para continuar o trabalho, use **Importar → Abrir modelo (JSON)** e selecione o arquivo. O serviço local valida o modelo. Se houver um modelo ativo, a interface pede confirmação antes de substituí-lo.
+
 ## API (`/v1/imports`)
 
 - `POST /v1/imports/openapi` — `multipart/form-data`, campo `file`.
