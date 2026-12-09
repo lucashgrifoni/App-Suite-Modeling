@@ -8,6 +8,20 @@ This project follows **Keep a Changelog** and **Semantic Versioning**.
 
 ## [Unreleased]
 
+## [7.10.2]
+
+### Fixed
+
+- Reopen exported JSON models with their saved threat decisions. The active model is preserved if import fails or is canceled.
+- Preserve repository and file paths in import drafts, including Windows paths with typographic quotes.
+- Keep the executive summary and top-risk ranking on their intended pages in the PDF report.
+- Fix template filters, labels, and analysis messages in the web workspace.
+
+### Security
+
+- Update React Router to 8.5.1. This covers CVE-2026-139994, CVE-2026-139995, and CVE-2026-139996.
+- Update the transitive test dependency ws to 8.23.1 for CVE-2026-140009.
+
 ## [7.10.1] — 2026-11-27
 
 ### Fixed
