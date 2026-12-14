@@ -8,6 +8,23 @@ This project follows **Keep a Changelog** and **Semantic Versioning**.
 
 ## [Unreleased]
 
+## [7.10.3]
+
+### Fixed
+
+- Keep names such as `API 東京` and `API 大阪` distinct in risk reports. Displaying these characters requires a PDF viewer with East Asian font support.
+- Show generated recommendations in the report language and keep the original decision notes.
+- Return a nonzero exit code and identify the service and port when the local API or web interface exits unexpectedly.
+- Remove the invalid validation command from the blank model.
+- Match the OpenAPI file upload definitions and generated web types to FastAPI 0.165.2.
+
+### Changed
+
+- Update Python, web app and site dependencies, including ReportLab, pypdf and the PyYAML type definitions.
+- Update the pinned revisions of seven GitHub Actions.
+- Declare the MIT license in package metadata and include LICENSE and NOTICE. Source builds require setuptools 77.0.3 or later.
+- Document how to generate PDFs with the local service and export Markdown from the minimal Docker image.
+
 ## [7.10.2]
 
 ### Fixed
