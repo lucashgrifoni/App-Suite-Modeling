@@ -107,3 +107,10 @@ def test_the_shipped_data_set_is_not_empty() -> None:
     """Control: the assertions above would all pass on a configuration that ships nothing."""
     shipped = sum(len(_declared_files(package)) for package in _PACKAGES)
     assert shipped > 80
+
+
+def test_license_metadata_includes_the_project_license_and_notice() -> None:
+    project = _PYPROJECT["project"]
+    assert project["license"] == "MIT"
+    files = {f for pattern in project["license-files"] for f in _ROOT.glob(pattern) if f.is_file()}
+    assert {_ROOT / "LICENSE", _ROOT / "NOTICE"} <= files
