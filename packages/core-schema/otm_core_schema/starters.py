@@ -13,7 +13,6 @@ model:
 
 metadata:
   title: "Novo threat model"
-  summary: "Edite este arquivo e rode: otm validate ."
 
 trust_boundaries:
   - id: default_perimeter

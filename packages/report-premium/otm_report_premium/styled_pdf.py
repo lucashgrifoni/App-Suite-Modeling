@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from base64 import b64decode
 from collections import Counter
+from collections.abc import Iterator
 from html import escape
 from io import BytesIO
 from textwrap import shorten
@@ -14,7 +16,8 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.utils import ImageReader
-from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfbase.pdfmetrics import registerFont, registerFontFamily, stringWidth
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import (
     BaseDocTemplate,
@@ -88,8 +91,24 @@ _NOTE_PANEL = [
 ]
 
 
+# Use a standard PDF CID font for Han text only. Keep the original typefaces
+# and metrics for Latin text, including bold headings and monospace IDs.
+_HAN = re.compile(r"([\u4e00-\u9fff]+)")
+_HAN_FONT = "STSong-Light"
+registerFont(UnicodeCIDFont(_HAN_FONT))
+registerFontFamily(_HAN_FONT, normal=_HAN_FONT, bold=_HAN_FONT)
+
+
+def _font_runs(value: str, base: str) -> Iterator[tuple[str, str]]:
+    for i, part in enumerate(_HAN.split(value)):
+        if part:
+            yield (_HAN_FONT, part) if i % 2 else (base, to_pdf_font_text(part))
+
+
 def _safe(value: str) -> str:
-    return escape(to_pdf_font_text(value))
+    return "".join(
+        f'<font name="{face}">{escape(text)}</font>' if face else escape(text) for face, text in _font_runs(value, "")
+    )
 
 
 def _text(value: str, *, size: float = 10.5, color: str = _BODY, bold: bool = False) -> Paragraph:
@@ -132,11 +151,14 @@ def _line() -> HRFlowable:
 
 
 def _compact(value: str, max_width: float, size: float, font: str = "Helvetica") -> str:
-    value = " ".join(to_pdf_font_text(value).split())
-    if stringWidth(value, font, size) <= max_width:
+    def width(text: str) -> float:
+        return sum(stringWidth(part, face, size) for face, part in _font_runs(text, font))
+
+    value = " ".join(value.split())
+    if width(value) <= max_width:
         return value
     end = min(len(value), int(max_width * 3 / size))
-    while end and stringWidth(value[:end] + "…", font, size) > max_width:
+    while end and width(value[:end] + "…") > max_width:
         end -= 1
     return value[:end].rstrip() + "…"
 
@@ -162,9 +184,14 @@ def _draw_label(
     canvas: Canvas, label: str, x: float, y: float, size: float, color: str, *, bold: bool = False, mode: str = "left"
 ) -> None:
     canvas.setFillColor(HexColor(color))
-    canvas.setFont("Helvetica-Bold" if bold else "Helvetica", size)
-    draw = {"left": canvas.drawString, "center": canvas.drawCentredString, "right": canvas.drawRightString}[mode]
-    draw(x, y, to_pdf_font_text(label))
+    runs = list(_font_runs(label, "Helvetica-Bold" if bold else "Helvetica"))
+    width = sum(stringWidth(part, face, size) for face, part in runs)
+    offset = {"left": 0, "center": width / 2, "right": width}[mode]
+    line = canvas.beginText(x - offset, y)
+    for face, part in runs:
+        line.setFont(face, size)
+        line.textOut(part)
+    canvas.drawText(line)
 
 
 def _draw_line(canvas: Canvas, x1: float, y1: float, x2: float, y2: float, color: str, width: float = 0.65) -> None:
@@ -1123,7 +1150,7 @@ class _Report:
         report = _RiskDocument(
             result,
             pagesize=A4,
-            title=to_pdf_font_text(self.payload.cover.title),
+            title=self.payload.cover.title,
             author="App Suite Modeling",
             allowSplitting=True,
         )
