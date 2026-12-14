@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from otm_cli.cli import app
+from otm_cli.commands.init_cmd import _quote_powershell_path
 from typer.testing import CliRunner
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -77,6 +78,12 @@ def test_init_create_minimal(runner: CliRunner, tmp_path: Path) -> None:
     r = runner.invoke(app, ["init", str(target)])
     assert r.exit_code == 0
     assert target.is_file()
+
+
+@pytest.mark.parametrize("quote", ["'", "\u2018", "\u2019", "\u201a", "\u201b"])
+def test_init_powershell_paths_escape_all_single_quote_delimiters(quote: str) -> None:
+    path = f"C:/Modelos de trabalho/Modelo d{quote}Ávila & equipe.otm.yaml"
+    assert _quote_powershell_path(path) == f"'C:/Modelos de trabalho/Modelo d{quote}{quote}Ávila & equipe.otm.yaml'"
 
 
 def test_init_from_template(runner: CliRunner, tmp_path: Path) -> None:

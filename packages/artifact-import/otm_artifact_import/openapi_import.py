@@ -161,6 +161,10 @@ def compare_openapi_operations(previous: str, revised: str) -> dict[str, list[st
     }
 
 
+class CanonicalModelInOpenApiError(ValueError):
+    """The input is a canonical OTM model and needs a different entry point."""
+
+
 def _detect_openapi_header(data: dict[str, Any]) -> tuple[str, list[str], bool, list[str], str, str | None]:
     """Devolve (version, servers, has_auth, scheme_names, title, unknown_msg-ou-None) por dialecto."""
     if "openapi" in data:
@@ -171,6 +175,9 @@ def _detect_openapi_header(data: dict[str, Any]) -> tuple[str, list[str], bool, 
         has_auth, scheme_names = _security_hints_v2(data)
         title = str((data.get("info") or {}).get("title") or "API Swagger")
         return str(data.get("swagger") or "2.0"), _collect_servers_v2(data), has_auth, scheme_names, title, None
+    model = data.get("model")
+    if isinstance(model, dict) and "schema_version" in model and isinstance(data.get("metadata"), dict):
+        raise CanonicalModelInOpenApiError("This file is an OTM model. Open it as a canonical model.")
     return (
         "?",
         [],

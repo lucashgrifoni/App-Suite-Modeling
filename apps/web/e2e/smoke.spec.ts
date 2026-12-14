@@ -102,6 +102,6 @@ test("fluxo mínimo UI: home -> análise -> export", async ({ page }) => {
 
   await page.getByRole("button", { name: "Exportar resultados" }).click();
   await expect(page).toHaveURL(/\/export/);
-  await page.getByRole("button", { name: "Gerar ficheiros" }).click();
-  await expect(page.getByRole("heading", { name: "Descarregar" })).toBeVisible();
+  await page.getByRole("button", { name: "Gerar arquivos" }).click();
+  await expect(page.getByRole("heading", { name: "Baixar arquivos" })).toBeVisible();
 });

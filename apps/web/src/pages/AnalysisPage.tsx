@@ -29,7 +29,7 @@ import type {
 import type { MethodologyId } from "../types/methodology";
 
 export function AnalysisPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { document, analysis, setAnalysis } = useSession();
   const { appendSnapshot } = useAnalysisHistory();
   const toast = useToast();
@@ -42,7 +42,10 @@ export function AnalysisPage() {
   const [loading, setLoading] = useState(false);
   const [recommending, setRecommending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [recommendation, setRecommendation] = useState<MethodologyRecommendation | null>(null);
+  const [recommendation, setRecommendation] = useState<{
+    locale: string;
+    result: MethodologyRecommendation;
+  } | null>(null);
   const [minScore, setMinScore] = useState(0);
   const [frameworkFilter, setFrameworkFilter] = useState<string>("");
   const [explanationCategoryFilter, setExplanationCategoryFilter] = useState<string>("");
@@ -143,8 +146,9 @@ export function AnalysisPage() {
     setError(null);
     setRecommending(true);
     try {
-      const rec = await recommendMethodology(doc);
-      setRecommendation(rec);
+      const locale = i18n.resolvedLanguage ?? i18n.language;
+      const rec = await recommendMethodology(doc, locale);
+      setRecommendation({ locale, result: rec });
       setMethodology(rec.methodology);
       toast.info(t("analysis.toastRecommend", { methodology: rec.methodology }));
     } catch (e) {
@@ -189,7 +193,7 @@ export function AnalysisPage() {
           onPackIdChange={setPackId}
           loading={loading}
           recommending={recommending}
-          recommendation={recommendation}
+          recommendation={recommendation?.locale === (i18n.resolvedLanguage ?? i18n.language) ? recommendation.result : null}
           onRun={() => void run()}
           onRecommend={() => void recommend()}
         />

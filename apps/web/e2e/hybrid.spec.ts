@@ -13,6 +13,91 @@ const minimalDoc = JSON.parse(
   readFileSync(path.join(__dirname, "fixtures", "minimal-document.json"), "utf-8"),
 ) as Record<string, unknown>;
 
+
+
+test("canonical JSON rejects wrong files and preserves the session on cancel or failure", async ({ page }) => {
+  const seed = { ...minimalDoc, metadata: { title: "Current model" } };
+  const second = { ...minimalDoc, metadata: { title: "Previously exported model" } };
+  await page.addInitScript((doc) => {
+    if (!sessionStorage.getItem("otm.web.document")) {
+      sessionStorage.setItem("otm.web.document", JSON.stringify(doc));
+    }
+  }, seed);
+  await page.goto("/import");
+  const readTitle = () => page.evaluate(() =>
+    JSON.parse(sessionStorage.getItem("otm.web.document") ?? "{}").metadata?.title,
+  );
+  const upload = (file: string) => page.locator("#file").setInputFiles({
+    name: "model.json", mimeType: "application/json", buffer: Buffer.from(file),
+  });
+
+  await upload(JSON.stringify(second));
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Gerar rascunho" }).click();
+  await expect(page.getByText(/Este arquivo é um modelo OTM/).first()).toBeVisible();
+  expect(await readTitle()).toBe(seed.metadata.title);
+
+  await page.locator("#kind").selectOption("canonical");
+  const open = page.getByRole("button", { name: "Abrir modelo", exact: true });
+  await upload("{");
+  await open.click();
+  await expect(page.getByText(/Não foi possível abrir o modelo/).first()).toBeVisible();
+  expect(await readTitle()).toBe(seed.metadata.title);
+
+  await upload(JSON.stringify({ ...second, components: "invalid" }));
+  const rejected = page.waitForResponse((response) => response.url().endsWith("/v1/models/validate"));
+  await open.click();
+  expect((await rejected).status()).toBe(422);
+  await expect(open).toBeEnabled();
+  expect(await readTitle()).toBe(seed.metadata.title);
+
+  await upload(JSON.stringify(second));
+  await page.route("**/api/v1/models/validate", (route) => route.abort(), { times: 1 });
+  await open.click();
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  expect(await readTitle()).toBe(seed.metadata.title);
+
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await open.click();
+  await expect(open).toBeEnabled();
+  expect(await readTitle()).toBe(seed.metadata.title);
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await open.click();
+  await expect(page).toHaveURL(/\/review$/);
+  expect(await readTitle()).toBe(second.metadata.title);
+});
+
+test("template selection keeps the current model when replacement is cancelled", async ({ page }) => {
+  await page.addInitScript((doc) => sessionStorage.setItem("otm.web.document", JSON.stringify(doc)), minimalDoc);
+  await page.goto("/templates");
+  await page.locator("#tpl-search").fill("saas-web");
+  await page.getByTestId("tpl-row-saas-web").getByRole("button").click();
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await page.getByRole("button", { name: "Usar este template" }).click();
+  await expect(page).toHaveURL(/\/templates$/);
+  const current = await page.evaluate(() => JSON.parse(sessionStorage.getItem("otm.web.document") ?? "null"));
+  expect(current).toEqual(minimalDoc);
+});
+
+test("methodology recommendation follows the interface language", async ({ page }) => {
+  await page.addInitScript((doc) => sessionStorage.setItem("otm.web.document", JSON.stringify(doc)), minimalDoc);
+  await page.goto("/analysis");
+  await page.getByRole("button", { name: "Recomendar metodologia" }).click();
+  await expect(page.getByText(/Metodologia .* por ranking/).first()).toBeVisible();
+  await page.getByLabel("Idioma da interface").selectOption("en");
+  await page.getByRole("button", { name: "Recommend methodology" }).click();
+  await expect(page.getByText(/ranked first with .* points/).first()).toBeVisible();
+  await expect(page.getByText(/Metodologia .* por ranking/)).toHaveCount(0);
+
+  const response = await page.request.post("/api/v1/models/analyze", {
+    headers: { "Accept-Language": "en" },
+    data: { document: minimalDoc, auto_recommend_methodology: true },
+  });
+  expect(response.ok()).toBe(true);
+  expect((await response.json()).methodology_recommendation_reason).toMatch(/ranked first with .* points/);
+});
+
 test("a reimportação OpenAPI preserva decisões e só grava após confirmação", async ({ page }) => {
   const header = "openapi: 3.0.0\ninfo: {title: Orders, version: '1'}\n";
   const previous = header + "paths: {/orders: {get: {operationId: listOrders}}, /old: {get: {}}}\n";
@@ -98,7 +183,7 @@ test("a referência de verificação acompanha a decisão e o relatório", async
   expect(report).toContain("Validado na revisão do modelo.");
 });
 
-test("o aceite com responsável e data acompanha o modelo e o relatório", async ({ page }) => {
+test("o aceite com responsável e data acompanha o modelo e o relatório", async ({ page, context }) => {
   await page.addInitScript((seed: string) => {
     if (!sessionStorage.getItem("otm.web.document")) sessionStorage.setItem("otm.web.document", seed);
   }, JSON.stringify(minimalDoc));
@@ -124,7 +209,7 @@ test("o aceite com responsável e data acompanha o modelo e o relatório", async
   await page.getByRole("button", { name: "Salvar decisão" }).click();
   await page.goto("/export");
   await page.locator("#document_json").check();
-  await page.getByRole("button", { name: "Gerar ficheiros" }).click();
+  await page.getByRole("button", { name: "Gerar arquivos" }).click();
   const downloadReady = page.waitForEvent("download");
   await page
     .getByTestId("export-download-section")
@@ -147,6 +232,23 @@ test("o aceite com responsável e data acompanha o modelo e o relatório", async
   });
   const validation = await page.request.post("/api/v1/models/validate", { data: { document: doc } });
   expect(validation.ok()).toBe(true);
+
+  const reopened = await context.newPage();
+  try {
+    await reopened.goto("/import");
+    await reopened.locator("#kind").selectOption("canonical");
+    await reopened.locator("#file").setInputFiles({
+      name: "saved-model.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(doc)),
+    });
+    await reopened.getByRole("button", { name: "Abrir modelo", exact: true }).click();
+    await expect(reopened).toHaveURL(/\/review$/);
+    const restored = await reopened.evaluate(() => JSON.parse(sessionStorage.getItem("otm.web.document") ?? "null"));
+    expect(restored).toEqual(doc);
+  } finally {
+    await reopened.close();
+  }
 
   const reportReady = page.waitForEvent("download");
   await page.getByTestId("export-report-md").click();
@@ -260,6 +362,6 @@ test("híbrido: export real — artefactos com análise do motor", async ({ page
 
   await page.getByRole("button", { name: "Exportar resultados" }).click();
   await expect(page).toHaveURL(/\/export/);
-  await page.getByRole("button", { name: "Gerar ficheiros" }).click();
-  await expect(page.getByRole("heading", { name: "Descarregar" })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Gerar arquivos" }).click();
+  await expect(page.getByRole("heading", { name: "Baixar arquivos" })).toBeVisible({ timeout: 60_000 });
 });

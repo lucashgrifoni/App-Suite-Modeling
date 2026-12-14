@@ -144,7 +144,10 @@ def test_unified_api_preserves_decisions_in_both_formats(model_and_analysis):
     cover = " ".join(reader.pages[0].extract_text().split())
     total = build_premium_report_payload(doc, result, level=ReportLevel.STANDARD).executive_summary.threat_count
     assert f"**Total de ameaças** — {total}" in md.text
-    assert f"{total} ameaças no total" in cover
+    # PDF readers may join text from the count and label across distinct drawing operations.
+    assert re.search(rf"(?<!\d){total}\s*ameaças no total", cover)
+    assert len(reader.pages[0].annotations or []) >= 4
+    assert reader.get_destination_page_number(reader.outline[1]) == 1
     for phrase in (
         f"{total - 4} a triar ou tratar",
         "1 com risco aceito",

@@ -114,12 +114,14 @@ test.describe("QA complementar (release)", () => {
     await expect(page).toHaveURL(/\/wizard/);
     await page.goto("/export");
     await expect(page.getByRole("heading", { name: "Exportar" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Gerar ficheiros" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gerar arquivos" })).toBeVisible();
   });
 
   test("diff: comparação com API mockada mostra resumo", async ({ page }) => {
     await page.route("**/api/v1/models", async (route) => {
       if (route.request().method() !== "POST") return route.fallback();
+      // Exercise navigation after a user-visible asynchronous model creation.
+      await new Promise((resolve) => setTimeout(resolve, 150));
       return mockCreateModel(route);
     });
     await page.route("**/api/v1/models/compare", async (route) => {
@@ -133,6 +135,8 @@ test.describe("QA complementar (release)", () => {
 
     await page.goto("/");
     await page.getByRole("button", { name: "Criar novo modelo" }).click();
+    await expect(page).toHaveURL(/\/wizard$/);
+    await page.waitForFunction(() => sessionStorage.getItem("otm.web.document") !== null);
     await page.goto("/diff");
     await page.locator("#revised-json").fill(JSON.stringify(REVISED_DOC));
     await page.getByRole("button", { name: "Comparar" }).click();

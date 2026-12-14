@@ -114,3 +114,24 @@ def test_cli_import_repo_draft_chains_into_validate(runner: CliRunner, tmp_path:
 
     r2 = runner.invoke(app, ["validate", str(draft)])
     assert r2.exit_code == 0, r2.stdout
+
+
+def test_root_routes_keep_their_relative_source_and_component(runner: CliRunner, tmp_path: Path) -> None:
+    repo = tmp_path / "catalog"
+    for directory in ("books", "authors"):
+        source = repo / directory / "server.js"
+        source.parent.mkdir(parents=True)
+        source.write_text("router.get('/', (req, res) => res.send('ok'));\n", encoding="utf-8")
+    draft = tmp_path / "draft.yaml"
+    result = runner.invoke(app, ["import", "repo", str(repo), "--draft-out", str(draft)])
+    assert result.exit_code == 0, result.output
+
+    document = yaml.safe_load(draft.read_text(encoding="utf-8"))
+    services = [component for component in document["components"] if component["kind"] == "process"]
+    assert [component["name"] for component in services] == ["server.js", "server.js"]
+    assert len({component["id"] for component in services}) == 2
+    assert {flow["to_component"] for flow in document["data_flows"]} == {component["id"] for component in services}
+    assert runner.invoke(app, ["validate", str(draft)]).exit_code == 0
+    assert runner.invoke(app, ["analyze", str(draft)]).exit_code == 0
+    assert runner.invoke(app, ["import", "repo", str(repo), "--draft-out", str(draft)]).exit_code == 0
+    assert yaml.safe_load(draft.read_text(encoding="utf-8"))["components"] == document["components"]

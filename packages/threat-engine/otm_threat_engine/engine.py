@@ -6,6 +6,7 @@ import os
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from types import MappingProxyType
+from typing import Literal
 
 from otm_core_schema import ThreatModelDocument, ThreatModelMethodology
 from otm_core_schema.model_quality_precheck import assess_model_precheck
@@ -269,12 +270,14 @@ class ThreatAnalysisEngine:
         *,
         methodology: ThreatModelMethodology | str | None = None,
         auto_recommend: bool = False,
+        recommendation_locale: Literal["pt-BR", "en"] = "pt-BR",
         custom_rules: CustomRuleSet | None = None,
     ) -> AnalysisResult:
         chosen, rec_reason, meth_exps = resolve_methodology_selection(
             doc,
             methodology=methodology,
             auto_recommend=auto_recommend,
+            recommendation_locale=recommendation_locale,
         )
 
         base = self._analyze_stride_core(doc, pack=pack, custom_rules=custom_rules)
@@ -303,6 +306,7 @@ def analyze_document(
     *,
     methodology: ThreatModelMethodology | str | None = None,
     auto_recommend: bool = False,
+    recommendation_locale: Literal["pt-BR", "en"] = "pt-BR",
     custom_rules: CustomRuleSet | None = None,
 ) -> AnalysisResult:
     """Atalho funcional equivalente a `ThreatAnalysisEngine().analyze(...)`."""
@@ -311,5 +315,6 @@ def analyze_document(
         pack=pack,
         methodology=methodology,
         auto_recommend=auto_recommend,
+        recommendation_locale=recommendation_locale,
         custom_rules=custom_rules,
     )

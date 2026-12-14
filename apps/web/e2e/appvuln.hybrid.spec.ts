@@ -4,7 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Dialog } from "@playwright/test";
 
 type MatrixCase = {
   lab_id: string;
@@ -85,10 +85,12 @@ test("catalog -> wizard -> review works for all template cases", async ({ page }
     const screenshotPath = path.join(paths.screenshotDir, screenshotName);
     try {
       await page.goto("/templates");
-      await page.locator("#tpl-search").fill("");
+      const filtered = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return url.pathname.endsWith("/v1/templates") && url.searchParams.get("q") === item.template_id;
+      });
       await page.locator("#tpl-search").fill(item.template_id);
-      // Debounce de pesquisa (~280 ms) + render da lista filtrada
-      await page.waitForTimeout(450);
+      expect((await filtered).ok()).toBe(true);
       const row = page.getByTestId(`tpl-row-${item.template_id}`);
       await expect(row).toBeVisible({ timeout: 30000 });
       await row.getByRole("button").click();
@@ -96,7 +98,17 @@ test("catalog -> wizard -> review works for all template cases", async ({ page }
         name: /Usar este template|Use this template|Use template/i,
       });
       await expect(useBtn).toBeEnabled({ timeout: 60000 });
-      await useBtn.click();
+      const acceptReplacement = (dialog: Dialog) => dialog.accept();
+      page.once("dialog", acceptReplacement);
+      try {
+        const instantiated = page.waitForResponse((response) =>
+          new URL(response.url()).pathname.endsWith(`/v1/templates/${item.template_id}/instantiate`),
+        );
+        await useBtn.click();
+        expect((await instantiated).status()).toBe(201);
+      } finally {
+        page.off("dialog", acceptReplacement);
+      }
 
       await expect(page).toHaveURL(/\/wizard$/);
       await expect(page.getByLabel(/Título do modelo|Model title/i)).toBeVisible({ timeout: 15000 });
@@ -113,6 +125,20 @@ test("catalog -> wizard -> review works for all template cases", async ({ page }
       await expect(page.getByRole("button", { name: /Recomendar metodologia|Recommend methodology/i })).toBeVisible({
         timeout: 15000,
       });
+
+      const recommendation = page.waitForResponse((response) =>
+        new URL(response.url()).pathname.endsWith("/v1/models/recommend-methodology"),
+      );
+      await page.getByRole("button", { name: /Recomendar metodologia|Recommend methodology/i }).click();
+      const response = await recommendation;
+      expect(response.ok()).toBe(true);
+      const recommended: { methodology: string } = await response.json();
+      await expect(page.locator("#methodology")).toHaveValue(recommended.methodology);
+      const analysis = page.waitForResponse((response) =>
+        new URL(response.url()).pathname.endsWith("/v1/models/analyze"),
+      );
+      await page.getByRole("button", { name: /Gerar análise|Generate analysis/i }).click();
+      expect((await analysis).ok()).toBe(true);
 
       await page.screenshot({ path: screenshotPath, fullPage: true });
       results.push({

@@ -229,6 +229,7 @@ Códigos estáveis usados nas rotas (sempre dentro de `detail`):
 `, ` `, `
 
 `, tabulações) ou só um BOM UTF-8. As três rotas respondem o mesmo para o mesmo ficheiro em branco. Conteúdo presente mas não reconhecido (um comentário, HTML) **não** é este erro: continua a produzir rascunho + `unknowns[]`. |
+| `IMPORT_CANONICAL_MODEL` | 400 | Um modelo OTM foi enviado à importação de OpenAPI. Use **Importar → Abrir modelo (JSON)** na interface ou valide o documento em `POST /v1/models/validate`. |
 | `IMPORT_TOO_LARGE` | 413 | Upload acima do limite de 2 MiB em `/v1/imports/*`. |
 | `DOCUMENT_TOO_LARGE` | 413 | O `document` submetido tem mais entidades do que `OTM_MAX_DOCUMENT_ENTITIES` permite neste deployment. A mensagem nomeia o número enviado, o tecto e a variável, porque o tecto é uma escolha de capacidade do servidor e não um limite do produto. Sem a variável definida não há tecto. |
 | `IMPORT_NOT_UTF8` | 400 | O artefacto não é texto UTF-8. |

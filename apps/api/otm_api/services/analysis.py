@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from otm_core_schema import ThreatModelDocument, ThreatModelMethodology
 from otm_industry_packs.loader import load_pack
 from otm_threat_engine import AnalysisResult, analyze_document
@@ -13,6 +15,7 @@ def run_analysis(
     pack_id: str | None = None,
     methodology: ThreatModelMethodology | None = None,
     auto_recommend_methodology: bool = False,
+    recommendation_locale: Literal["pt-BR", "en"] = "pt-BR",
 ) -> AnalysisResult:
     # `is not None` e não um teste de verdade: com `if pack_id`, um `pack_id: ""`
     # (típico de `form.pack ?? ""` ou de uma variável de shell por definir) era
@@ -26,4 +29,5 @@ def run_analysis(
         pack=pack,
         methodology=methodology,
         auto_recommend=auto_recommend_methodology,
+        recommendation_locale=recommendation_locale,
     )
