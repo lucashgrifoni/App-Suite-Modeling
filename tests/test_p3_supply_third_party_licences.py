@@ -2,8 +2,8 @@
 
 NOTICE was thorough about frameworks and taxonomies (CWE, CAPEC, ATLAS, ASVS, PLOT4ai, ISO) and
 said nothing about third-party software licences. The report extra pulls xhtml2pdf and svglib
-(LGPL-3.0-or-later), and older xhtml2pdf versions also pull python-bidi (LGPL). Certifi and
-pathspec (both MPL-2.0) arrive transitively.
+(LGPL-3.0-or-later), and older xhtml2pdf versions also pull python-bidi (LGPL). Pathspec arrives through mypy.
+Certifi remains in the release tooling, outside the httpx2 test stack.
 
 Nothing here is a legal conclusion and this file does not attempt one: pip installs these as
 separate, independently replaceable packages, nothing is vendored, and whether that is acceptable
@@ -37,7 +37,7 @@ _EXPRESSION_MAX_LENGTH = 60
 #: Copyleft families worth disclosing. `\b`-anchored so `MPL` does not match inside another word.
 _COPYLEFT = re.compile(r"\b(?:A|L)?GPL|MOZILLA PUBLIC|\bMPL[- ]|\bEUPL|\bCDDL")
 
-#: Positive controls present across the supported report-renderer versions.
+#: Each positive control must exercise the installed distribution metadata reader.
 _KNOWN_COPYLEFT = {"certifi", "pathspec", "svglib"}
 
 
@@ -67,8 +67,18 @@ def test_notice_names_every_copyleft_package_in_the_installed_graph() -> None:
 
 
 @pytest.mark.parametrize("name", sorted(_KNOWN_COPYLEFT))
-def test_the_detector_still_finds_the_packages_it_was_built_from(name: str) -> None:
+def test_the_detector_still_finds_the_packages_it_was_built_from(
+    name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Control: without this, gutting `_COPYLEFT` would make the test above pass vacuously."""
+    if name == "certifi":
+        # Exercise the MPL declaration even when only the CI dependencies are installed.
+        dist = tmp_path / "certifi-2026.11.20.dist-info"
+        dist.mkdir()
+        (dist / "METADATA").write_text(
+            "Metadata-Version: 2.1\nName: certifi\nVersion: 2026.11.20\nLicense: MPL-2.0\n", encoding="utf-8"
+        )
+        monkeypatch.syspath_prepend(str(tmp_path))
     assert name in _copyleft_distributions()
 
 
