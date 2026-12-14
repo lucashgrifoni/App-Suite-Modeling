@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import json
 
-import httpx
+import httpx2
 import pytest
 
 pytest.importorskip("fastapi")
@@ -38,7 +38,7 @@ def client() -> TestClient:
     return TestClient(app, raise_server_exceptions=False)
 
 
-def _export_with_bad_formats(client: TestClient, count: int) -> httpx.Response:
+def _export_with_bad_formats(client: TestClient, count: int) -> httpx2.Response:
     doc = client.post("/v1/models").json()["document"]
     payload = json.dumps({"document": doc, "formats": ["x"] * count}).encode()
     return client.post("/v1/exports", content=payload, headers={"content-type": "application/json"})

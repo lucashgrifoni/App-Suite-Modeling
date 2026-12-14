@@ -16,7 +16,7 @@ propósito para registar o adiamento). Ambos foram atualizados junto com esta co
 
 from __future__ import annotations
 
-import httpx
+import httpx2
 import pytest
 
 pytest.importorskip("fastapi")
@@ -32,7 +32,7 @@ def client() -> TestClient:
     return TestClient(app, raise_server_exceptions=False)
 
 
-def _oversized_upload(client: TestClient, route: str) -> httpx.Response:
+def _oversized_upload(client: TestClient, route: str) -> httpx2.Response:
     payload = b"x" * (_MAX_BYTES + 1)
     return client.post(f"/v1/imports/{route}", files={"file": ("big.yaml", payload, "application/yaml")})
 
