@@ -4,7 +4,7 @@ Premium marketing landing for **App Suite Modeling**, built with React, TypeScri
 
 ## Prerequisites
 
-- Node.js 18+ (recommended: current LTS)
+- Node.js 22 (matches the Pages workflow)
 - npm (bundled with Node)
 
 ## Install

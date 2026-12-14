@@ -9,7 +9,7 @@ Define architecture once in a **versioned YAML model**, run **multi-methodology 
 
 > **Python distribution name:** [`open-threat-model`](https://pypi.org/project/open-threat-model/) on PyPI — `pip install open-threat-model` gives you the `otm` CLI. **App Suite Modeling** is the product name in docs and the web UI. Contributors install from a clone instead: `pip install -e ".[dev,cli,api]"`.
 
-> **CI:** When the repo is public, add a workflow badge for [`.github/workflows/github-ci-cd.yml`](.github/workflows/github-ci-cd.yml) (replace `OWNER/REPO` in the shield URL).
+[![CI](https://github.com/lucashgrifoni/App-Suite-Modeling/actions/workflows/github-ci-cd.yml/badge.svg?branch=main)](https://github.com/lucashgrifoni/App-Suite-Modeling/actions/workflows/github-ci-cd.yml)
 
 ---
 
@@ -52,7 +52,7 @@ This project treats the threat model as **code-like data**: one schema, many sur
 | **Explainability** | Structured explanation records alongside heuristics—not only free-text bullets. |
 | **Semantic diff** | Compare models (and rich comparisons) for **PRs**, audits, and release gates. |
 | **Artifact import** | Seed drafts from **OpenAPI/Swagger**, **Kubernetes YAML**, **Terraform** (always review the result). A `helm_release` in Terraform is flagged, but charts are not rendered. |
-| **Exports** | JSON, Markdown, Mermaid, bundles; **PDF** generation in the browser for the web UI path; premium report path via optional extras. |
+| **Exports** | JSON, Markdown, Mermaid and bundles. The CLI and web UI share one risk report. The web UI requests the PDF from the local API. |
 | **CI / automation** | Same operations via **CLI** or **REST** (`validate`, `analyze`, `export`, `diff`, templates, imports). |
 
 Details: [Methodology matrix](docs/features/MULTI_ENGINE_ARCHITECTURE.md) · [Artifact import](docs/features/ARTIFACT_IMPORT.md) · [Exporters](docs/features/EXPORTERS.md) · [Diff](docs/features/THREAT_MODEL_DIFF.md)
@@ -107,6 +107,24 @@ otm report my-model.otm.yaml -o risk-report.md
 
 The commands create an editable model and a Markdown report. When adapting the template to your service, confirm the components, flows and trust boundaries before acting on the suggested threats.
 
+**Export the risk report as PDF**
+
+For the CLI, install the report extra in the same environment as `otm`.
+
+```bash
+python -m pip install "open-threat-model[report]"
+otm report my-model.otm.yaml --format pdf -o risk-report.pdf
+```
+
+The web UI needs a running API with PDF support. The default Docker Compose image omits the PDF renderer. If you see `501 PDF_DEPENDENCY`, export Markdown or run the API with the report extra in a virtual environment. Use only one API on port 8000 at a time.
+
+```bash
+python -m pip install "open-threat-model[api,report]"
+python -m uvicorn otm_api.main:app --host 127.0.0.1 --port 8000
+```
+
+The PDF uses the viewer's East Asian font support for Han characters such as 東京. If your viewer cannot display a name, use the Markdown report to check the original spelling.
+
 **Install from a clone (CLI + API + dev tools, for contributors)**
 
 ```bash
@@ -146,16 +164,16 @@ otm report examples/minimal.otm.yaml -o REPORT.md
 
 ## Use it in your pipeline
 
-**GitHub Actions composite action.** The `v7.10.1` example validates the model, runs the engine and uploads SARIF. Enable code scanning in the calling repository before using `upload-sarif`.
+**GitHub Actions composite action.** The `v7.10.2` example validates the model, runs the engine and uploads SARIF. Enable code scanning in the calling repository before using `upload-sarif`.
 
 ```yaml
-- uses: lucashgrifoni/App-Suite-Modeling@v7.10.1
+- uses: lucashgrifoni/App-Suite-Modeling@v7.10.2
   with:
     model: threat-model.otm.yaml
     upload-sarif: "true"   # needs `security-events: write` on the job
 ```
 
-By default the action installs the engine from its own checkout. Pass `version: 7.10.1` to install that release from PyPI. The action exposes `sarif-file`, `analysis-file` and `gate-outcome`. Consult the `action.yml` at the exact ref you use for supported inputs and outcome values.
+By default the action installs the engine from its own checkout. Pass `version: 7.10.2` to install that release from PyPI. The action exposes `sarif-file`, `analysis-file` and `gate-outcome`. Consult the `action.yml` at the exact ref you use for supported inputs and outcome values.
 
 The action in this checkout also accepts an organisation `rules` file for analysis
 and drift. The SARIF export from a local YAML model points to the target entity's
@@ -182,20 +200,20 @@ If the base revision cannot be read, the newer action reports `gate-outcome: not
 ```yaml
 repos:
   - repo: https://github.com/lucashgrifoni/App-Suite-Modeling
-    rev: v7.10.1
+    rev: v7.10.2
     hooks:
       - id: otm-validate
 ```
 
 The hook validates every changed `.otm.yaml` against the canonical schema. `otm validate` accepts several files, so pre-commit needs no shell loop.
 
-> **Pin the commit SHA, not the tag.** The quick-start and pre-commit examples use `v7.10.1` for readability. A Git tag can move. Pin a 40-character commit SHA in both `uses:` and pre-commit's `rev:` to keep the code executed in CI and on developer machines fixed:
+> **Pin the commit SHA, not the tag.** The quick-start and pre-commit examples use `v7.10.2` for readability. A Git tag can move. Pin a 40-character commit SHA in both `uses:` and pre-commit's `rev:` to keep the code executed in CI and on developer machines fixed:
 >
 > ```yaml
-> - uses: lucashgrifoni/App-Suite-Modeling@<commit-sha>   # v7.10.1
+> - uses: lucashgrifoni/App-Suite-Modeling@<commit-sha>   # v7.10.2
 > ```
 >
-> Resolve it with `gh api repos/lucashgrifoni/App-Suite-Modeling/commits/v7.10.1 --jq .sha`, or let `pre-commit autoupdate --freeze` and Dependabot keep it current through reviewable pull requests. This repository holds itself to the same rule: every action reference in `.github/workflows/` and its own ruff hook are pinned to commit SHAs.
+> Resolve it with `gh api repos/lucashgrifoni/App-Suite-Modeling/commits/v7.10.2 --jq .sha`, or let `pre-commit autoupdate --freeze` and Dependabot keep it current through reviewable pull requests. This repository holds itself to the same rule: every action reference in `.github/workflows/` and its own ruff hook are pinned to commit SHAs.
 
 **Exit codes, for scripting:** `0` no gate trip · `1` usage error, or an armed gate that could not issue a verdict (the two models are not comparable — different methodology, engine version or pack) · `2` bad flag or bad flag value · `3` gate tripped. Only `0` means "no new risk": a script that treats anything else as a pass is treating a refusal as a clean bill of health. The gate report goes to stderr, so `--format json` keeps stdout parseable. Full recipes in [`docs/CI_AND_SECURITY_EVIDENCE.md`](docs/CI_AND_SECURITY_EVIDENCE.md) §8.
 

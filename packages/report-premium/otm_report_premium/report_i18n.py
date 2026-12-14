@@ -28,6 +28,7 @@ class PremiumBuilderCopy:
     readiness_compensating: str
     exec_conclusion: str
     arch_counts: str
+    suggested_action: str
     default_threat_action: str
     ownership_scope: str
     owner_pending_display: str
@@ -226,7 +227,8 @@ _BUILDER_PT = PremiumBuilderCopy(
         "Esta conclusão é heurística e não substitui testes de segurança ou auditoria."
     ),
     arch_counts="Componentes: {n_comp} · Fluxos: {n_flows} · Fronteiras: {n_tb}.",
-    default_threat_action="Tratar ameaça `{threat_id}` conforme controlos sugeridos.",
+    suggested_action="Revise o componente e aplique os controles de {control}. Valide com a equipe ({owner}).",
+    default_threat_action="Trate a ameaça `{threat_id}` com os controles sugeridos.",
     ownership_scope="Itens sugeridos para `{role}`",
     owner_pending_display="a definir",
     ownership_explanation="Owner sugerido pelo motor — validar com a governança interna.",
@@ -287,6 +289,7 @@ _BUILDER_EN = PremiumBuilderCopy(
         "This conclusion is heuristic and does not replace security testing or audits."
     ),
     arch_counts="Components: {n_comp} · Flows: {n_flows} · Trust boundaries: {n_tb}.",
+    suggested_action="Review the component and apply the {control} controls. Confirm with the team ({owner}).",
     default_threat_action="Treat threat `{threat_id}` using suggested controls.",
     ownership_scope="Suggested items for `{role}`",
     owner_pending_display="to be defined",

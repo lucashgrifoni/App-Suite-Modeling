@@ -18,13 +18,11 @@ from __future__ import annotations
 import subprocess
 import sys
 import time
-from pathlib import Path
 
-_SCRIPT_DIR = Path(__file__).resolve().parent
-if str(_SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPT_DIR))
-
-from dev_env import npm_on_path, npm_popen, repo_root, venv_python
+if __package__:
+    from .dev_env import npm_on_path, npm_popen, repo_root, venv_python
+else:
+    from dev_env import npm_on_path, npm_popen, repo_root, venv_python
 
 
 def _terminate(proc: subprocess.Popen | None) -> None:
@@ -76,12 +74,13 @@ def main() -> int:
         web_proc = npm_popen(["run", "dev"], cwd=web)
         while True:
             time.sleep(0.5)
-            if api.poll() is not None:
-                print("API terminou.", file=sys.stderr)
-                break
-            if web_proc.poll() is not None:
-                print("UI terminou.", file=sys.stderr)
-                break
+            for process, service, port in ((api, "API", 8000), (web_proc, "UI", 5173)):
+                if (status := process.poll()) is not None:
+                    print(
+                        f"{service} terminou (código {status}). Confira o log e a disponibilidade da porta {port}.",
+                        file=sys.stderr,
+                    )
+                    return status or 1
     except KeyboardInterrupt:
         print("\nEncerrando...", flush=True)
     finally:
