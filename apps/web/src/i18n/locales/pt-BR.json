@@ -136,15 +136,15 @@
     "en": "EN"
   },
   "fileDrop": {
-    "dragHere": "Arraste e largue o ficheiro aqui"
+    "dragHere": "Arraste e solte o arquivo aqui"
   },
   "toast": {
     "regionLabel": "Notificações",
     "close": "Fechar notificação"
   },
   "errorBoundary": {
-    "title": "Algo correu mal na interface",
-    "fallback": "Erro inesperado ao renderizar este ecrã.",
+    "title": "Ocorreu um erro na interface",
+    "fallback": "Erro inesperado ao renderizar esta tela.",
     "detailsSummary": "Detalhes técnicos",
     "reload": "Recarregar página",
     "home": "Voltar ao início"
@@ -156,7 +156,7 @@
     "reference": "Referência: {{id}} — cite este valor se reportar a falha.",
     "codes": {
       "IMPORT_CANONICAL_MODEL": "Este arquivo é um modelo OTM. Em Importar, selecione Abrir modelo (JSON).",
-      "IMPORT_ARTIFACT_INVALID": "Não foi possível ler o artefacto como YAML ou JSON. Verifique que o ficheiro abre num editor sem erros de sintaxe e volte a carregá-lo.",
+      "IMPORT_ARTIFACT_INVALID": "Não foi possível ler o artefato como YAML ou JSON. Confira a sintaxe do arquivo e tente novamente.",
       "OPENAPI_REIMPORT_INVALID": "Use dois contratos OpenAPI em YAML ou JSON com os caminhos definidos no próprio arquivo e um modelo válido.",
       "PDF_DEPENDENCY": "O componente de PDF do serviço local está indisponível. Use \"Baixar Markdown\" para obter o relatório."
     }
@@ -230,7 +230,7 @@
     "alertResult": "O resultado inclui componentes e fluxos prováveis. Confira a lista de inferências antes de ir a <0>análise</0>.",
     "analysisLink": "análise",
     "cardTitle": "Envio",
-    "cardSubtitle": "O ficheiro é processado no servidor; nada é persistido na API (MVP).",
+    "cardSubtitle": "O servidor processa o arquivo sem armazená-lo.",
     "artifactType": "Tipo de artefacto",
     "kindCanonical": "Abrir modelo (JSON)",
     "openModel": "Abrir modelo",
@@ -263,7 +263,7 @@
     "submitLoading": "A importar…",
     "submit": "Gerar rascunho",
     "goWizard": "Ir para assistente",
-    "pickFile": "Escolha um ficheiro.",
+    "pickFile": "Escolha um arquivo.",
     "toastImported": "Rascunho importado. Revise inferências antes da análise.",
     "toastFail": "Falha no envio ao servidor.",
     "inferencesTitle": "Inferências",
@@ -277,7 +277,7 @@
     "unknownTitle": "Não inferido",
     "unknownSubtitle": "Limitações explícitas deste lote.",
     "acceptedTypes": "Tipos aceites:",
-    "selectionClearedByType": "“{{name}}” não é um dos tipos que este artefacto aceita ({{accepted}}), por isso a selecção foi limpa. Escolha um ficheiro compatível."
+    "selectionClearedByType": "“{{name}}” não é um dos tipos que este artefato aceita ({{accepted}}). A seleção foi removida. Escolha um arquivo compatível."
   },
   "wizard": {
     "eyebrow": "Assistente guiado",
@@ -409,7 +409,7 @@
     "view": "Visualizar",
     "edit": "Editar",
     "addNode": "Adicionar nó",
-    "removeSelected": "Remover seleccionado",
+    "removeSelected": "Remover selecionado",
     "resetLayout": "Redefinir layout",
     "grid": "Grade",
     "nameNoHtml": "Nome (sem HTML)",
@@ -613,7 +613,7 @@
     "fmtAnalysisMd": "Análise (Markdown)",
     "fmtAnalysisMdHint": "Resultado da análise em texto",
     "fmtBundle": "Bundle (JSON)",
-    "fmtBundleHint": "Documento + análise num ficheiro",
+    "fmtBundleHint": "Documento + análise num arquivo",
     "pickOne": "Escolha pelo menos um formato.",
     "generating": "A gerar…",
     "generateFiles": "Gerar arquivos",
@@ -644,7 +644,7 @@
     "helpBody": "A sessão actual é a <strong>baseline</strong>. Cole JSON exportado como revisão para comparar evolução estrutural e, opcionalmente, deltas do motor.",
     "revisionJson": "Revisão (JSON)",
     "revisionFileLabel": "Ficheiro do modelo revisto (JSON)",
-    "readFail": "Não foi possível ler o ficheiro seleccionado.",
+    "readFail": "Não foi possível ler o arquivo selecionado.",
     "includeAnalysis": "Incluir análise (executa o motor nos dois documentos no servidor)",
     "packOptional": "Pack (opcional)",
     "comparing": "A comparar…",
@@ -733,7 +733,7 @@
     "searchPlaceholder": "ID, título, descrição, tags…",
     "category": "Categoria",
     "complexity": "Complexidade",
-    "tag": "Tag (exacta)",
+    "tag": "Tag (exata)",
     "tagPlaceholder": "ex.: llm, api, finance…",
     "catAll": "Todas as categorias",
     "cxAny": "Qualquer complexidade",

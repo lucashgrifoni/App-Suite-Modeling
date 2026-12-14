@@ -365,7 +365,14 @@ def _build_top_risks(
             (b for b in backlog.items if any(r.id == t.id for r in b.related_findings if r.kind == "heuristic_threat")),
             None,
         )
-        action = backlog_match.next_step if backlog_match else b.default_threat_action.format(threat_id=t.id)
+        action = (
+            b.suggested_action.format(
+                control=backlog_match.suggested_control_type,
+                owner=backlog_match.recommended_owner or b.owner_pending_display,
+            )
+            if backlog_match
+            else b.default_threat_action.format(threat_id=t.id)
+        )
         top_risks.append(
             TopRiskItem(
                 rank=i + 1,

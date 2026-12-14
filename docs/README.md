@@ -119,7 +119,7 @@ Checklists de publicação, RC, *prepublish*, playbooks.
 
 ## Guia mínimo (primeiro uso)
 
-1. [`README.md`](../README.md) (raiz) — *quick start* e requisitos (Python 3.11+, Node 20+ para UI).  
+1. [`README.md`](../README.md) (raiz) — *quick start* e requisitos (Python 3.11+, Node 22+ para UI).
 2. `python scripts/setup_dev.py` — *bootstrap* recomendado.  
 3. `otm validate` / `otm analyze` / `otm report` como em [`features/CLI.md`](features/CLI.md).  
 4. Metodologia: [`features/CHOOSE_METHODOLOGY.md`](features/CHOOSE_METHODOLOGY.md) ou `otm recommend-methodology`.  
