@@ -934,26 +934,44 @@ export interface components {
         };
         /** Body_import_kubernetes_route_v1_imports_kubernetes_post */
         Body_import_kubernetes_route_v1_imports_kubernetes_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_openapi_route_v1_imports_openapi_post */
         Body_import_openapi_route_v1_imports_openapi_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_terraform_route_v1_imports_terraform_post */
         Body_import_terraform_route_v1_imports_terraform_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_preview_openapi_reimport_route_v1_imports_openapi_reimport_preview_post */
         Body_preview_openapi_reimport_route_v1_imports_openapi_reimport_preview_post: {
-            /** Previous */
+            /**
+             * Previous
+             * Format: binary
+             */
             previous: string;
-            /** Revised */
+            /**
+             * Revised
+             * Format: binary
+             */
             revised: string;
-            /** Document */
+            /**
+             * Document
+             * Format: binary
+             */
             document: string;
         };
         /**
