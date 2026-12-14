@@ -63,7 +63,7 @@ api = [
 # `pip install "open-threat-model[cli]"` and `pip install -e ".[dev,cli,api]"` stay valid.
 cli = []
 # PDF premium (xhtml2pdf); instalar com: pip install -e ".[report]"
-report = ["xhtml2pdf>=0.2.15", "reportlab>=4.0.4,<5"]
+report = ["xhtml2pdf>=0.2.15", "reportlab>=4.0.4,<6"]
 dev = [
   "pytest>=7.4",
   "pytest-cov>=4.0",
