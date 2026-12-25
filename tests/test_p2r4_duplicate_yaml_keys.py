@@ -124,6 +124,29 @@ def test_an_anchor_override_is_not_a_duplicate() -> None:
     assert loaded["svc"]["kind"] == "datastore"
 
 
+def test_two_merge_keys_in_one_mapping_are_rejected() -> None:
+    """PyYAML 6.0.5 keeps the last `<<`, so `kind` would vanish and only `criticality` would load."""
+    with pytest.raises(ValueError, match=r"duplicate key '<<' at line 5, column 3: .*first mapping listed wins"):
+        safe_load_bounded("a: &a {kind: process}\nb: &b {criticality: high}\nsvc:\n  <<: *a\n  <<: *b\n")
+
+
+def test_two_merge_keys_are_rejected_when_the_mapping_is_inherited_before_it_is_built() -> None:
+    """`user` flattens `deep` first. By the time `deep` is constructed its two `<<` are gone."""
+    with pytest.raises(ValueError, match="duplicate key '<<' at line 7"):
+        safe_load_bounded(
+            "a: &a {kind: process}\nb: &b {criticality: high}\n"
+            "x:\n  y:\n    deep: &deep\n      <<: *a\n      <<: *b\n"
+            "user:\n  <<: *deep\n"
+        )
+
+
+def test_the_first_mapping_of_a_merge_list_wins() -> None:
+    """PyYAML 6.0.4 returned `low` here."""
+    loaded = safe_load_bounded("a: &a {criticality: high}\nb: &b {criticality: low}\nsvc:\n  <<: [*a, *b]\n")
+
+    assert loaded["svc"]["criticality"] == "high"
+
+
 def test_a_valid_document_still_loads() -> None:
     doc = load_document_from_yaml(
         "model:\n"

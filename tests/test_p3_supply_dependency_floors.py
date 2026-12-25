@@ -33,6 +33,7 @@ would be an unmeasured promise pointing the other way.
 
 from __future__ import annotations
 
+import re
 import tomllib
 from importlib.metadata import version as installed_version
 from pathlib import Path
@@ -86,6 +87,20 @@ def test_each_base_dependency_declares_the_measured_floor(name: str, expected: s
 def test_the_base_dependency_set_has_not_changed_without_a_measurement() -> None:
     """A new base dependency needs its own floor measured, not inherited by accident."""
     assert sorted(_base()) == sorted(_VERIFIED_FLOORS)
+
+
+def test_the_manifest_refuses_the_pyyaml_release_that_misreads_merges() -> None:
+    """6.0.4 installs and runs, so a floor alone would accept it. It returns the wrong inherited value."""
+    assert not _base()["pyyaml"].specifier.contains("6.0.4")
+    assert _base()["pyyaml"].specifier.contains("6.0.5")
+
+
+@pytest.mark.parametrize("lock", ["requirements.txt", "requirements-ci.txt", "requirements-cli.txt"])
+def test_every_lock_carries_the_pyyaml_security_fix(lock: str) -> None:
+    """CVE-2026-142207 is fixed in 6.0.5. The API image and the release checks install these files."""
+    pinned = re.findall(r"^pyyaml==(\S+)", (_ROOT / lock).read_text(encoding="utf-8"), re.MULTILINE)
+    assert len(pinned) == 1
+    assert Version(pinned[0]) >= Version("6.0.5")
 
 
 @pytest.mark.parametrize("name", _SHARED_WITH_DEV_EXTRA)

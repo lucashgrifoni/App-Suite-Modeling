@@ -35,13 +35,15 @@ authors = [{ name = "Open Threat Model contributors" }]
 #                source fails on modern Cython (`'build_ext' object has no attribute
 #                'cython_sources'`), so the declared floor could not be installed on any Python
 #                this project supports (`requires-python = ">=3.11"`). 6.0.1 installs and runs.
+#                6.0.4 is refused because it misreads `<<: [*a, *b]`: the last mapping wins over
+#                the first, so a `high` can load as `low`. Fixed in 6.0.5.
 #
 # No upper bounds: this is a library, and an upper cap would propagate into every consumer's
 # resolution. The floors are re-verified by tests/test_p3_supply_dependency_floors.py, which fails
 # if one moves without the measurement being redone.
 dependencies = [
   "pydantic>=2.5",
-  "pyyaml>=6.0.1",
+  "pyyaml>=6.0.1,!=6.0.4",
   "typer>=0.16",
   "rich>=13.7",
   "click>=8.2",

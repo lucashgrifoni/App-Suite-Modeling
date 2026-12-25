@@ -80,3 +80,9 @@ second:
 
     assert data["first"]["kind"] == "process"
     assert data["second"]["kind"] == "process"
+
+
+def test_a_long_base_60_integer_is_refused_instead_of_computed() -> None:
+    """CVE-2026-142207: `1:10:10` is an integer in YAML 1.1, and its cost grew with the square of its length."""
+    with pytest.raises(ValueError, match="sexagesimal"):
+        load_object_from_text("version: 1" + ":10" * 1000 + "\n")

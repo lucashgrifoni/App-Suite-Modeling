@@ -71,6 +71,14 @@ def _limit_from_env(name: str, default: int) -> int:
     return value
 
 
+def _duplicate_key_error(key: Any, key_node: Node, fix: str) -> ValueError:
+    mark = key_node.start_mark
+    return ValueError(
+        f"duplicate key {key!r} at line {mark.line + 1}, column {mark.column + 1}: "
+        f"YAML would silently keep only the last block and discard the first. {fix}"
+    )
+
+
 class _BoundedSafeLoader(yaml.SafeLoader):
     """`SafeLoader` que contabiliza o custo expandido dos aliases e recusa chaves duplicadas."""
 
@@ -103,14 +111,22 @@ class _BoundedSafeLoader(yaml.SafeLoader):
             except TypeError:  # pragma: no cover - defensive: chave não-hashable
                 continue
             if duplicated:
-                mark = key_node.start_mark
-                raise ValueError(
-                    f"duplicate key {key!r} at line {mark.line + 1}, column {mark.column + 1}: "
-                    "YAML would silently keep only the last block and discard the first. "
-                    "Merge the two blocks into one."
-                )
+                raise _duplicate_key_error(key, key_node, "Merge the two blocks into one.")
             seen.add(key)
         return super().construct_mapping(node, deep=deep)
+
+    def flatten_mapping(self, node: MappingNode) -> None:
+        """Recusa dois `<<` no mesmo mapeamento, pela mesma razão que `construct_mapping`.
+
+        Até à 6.0.4 o PyYAML juntava os dois. A 6.0.5 fica só com o último, e o que o primeiro
+        trazia desaparece sem aviso. A verificação é feita aqui, e não em `construct_mapping`,
+        porque um mapeamento herdado por outro é achatado antes de ser construído: quando chega
+        a vez dele, o `<<` repetido já não existe.
+        """
+        merges = [key_node for key_node, _ in node.value if key_node.tag == "tag:yaml.org,2002:merge"]
+        if len(merges) > 1:
+            raise _duplicate_key_error("<<", merges[1], "Use one `<<: [*a, *b]`; the first mapping listed wins.")
+        super().flatten_mapping(node)
 
     def __init__(self, stream: Any) -> None:
         super().__init__(stream)

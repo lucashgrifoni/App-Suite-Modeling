@@ -8,6 +8,16 @@ This project follows **Keep a Changelog** and **Semantic Versioning**.
 
 ## [Unreleased]
 
+### Fixed
+
+- Read `<<: [*a, *b]` with the right precedence. PyYAML 6.0.4 let the last mapping win, so a component could load with the wrong criticality. That version is now refused.
+- Refuse a mapping with two `<<` keys. PyYAML 6.0.5 keeps only the last one, so everything the first one brought disappeared without a warning.
+
+### Security
+
+- Update PyYAML to 6.0.5 in the locks used by CI, the API image and the release checks. This covers CVE-2026-142207, where the time to read a long base-60 integer grew with the square of its length.
+- Include the Python dependencies in the Snyk Open Source check, and fail the check when a project cannot be read.
+
 ## [7.10.2]
 
 ### Fixed

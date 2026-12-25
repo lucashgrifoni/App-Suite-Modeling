@@ -126,6 +126,26 @@ def test_snyk_jobs_share_the_verified_cli_installer() -> None:
         assert install["run"] == "bash scripts/install-snyk-cli.sh"
 
 
+def test_snyk_open_source_reads_the_locked_python_dependencies() -> None:
+    """The job used to test the two npm projects, skip Python with a warning and pass."""
+    setup = _step(SECURITY_WF, "sca-snyk", "Setup Python for the Snyk scan")
+    install = _step(SECURITY_WF, "sca-snyk", "Install the locked Python dependencies for the Snyk scan")
+    scan = _step(SECURITY_WF, "sca-snyk", "Run Snyk Open Source scan")
+
+    order = [step["name"] for step in _steps(SECURITY_WF, "sca-snyk")]
+    assert order.index(setup["name"]) < order.index(install["name"]) < order.index(scan["name"])
+    assert setup["with"]["python-version"] == _load(SNYK_POLICY)["language-settings"]["python"]
+    assert "--require-hashes --only-binary :all: -r requirements.txt" in install["run"]
+    assert "--fail-fast" in scan["run"].split()
+    assert setup["if"] == install["if"] == scan["if"]
+
+
+def test_snyk_token_is_not_exposed_while_python_packages_are_installed() -> None:
+    assert _load(SECURITY_WF)["jobs"]["sca-snyk"]["env"]["SNYK_TOKEN"], "the job no longer sets the token"
+    for name in ("Setup Python for the Snyk scan", "Install the locked Python dependencies for the Snyk scan"):
+        assert _step(SECURITY_WF, "sca-snyk", name)["env"]["SNYK_TOKEN"] == ""
+
+
 def test_snyk_installer_rejects_a_mismatched_download(tmp_path: pathlib.Path) -> None:
     path_file = tmp_path / "github-path"
     path_file.write_text("", encoding="utf-8")
