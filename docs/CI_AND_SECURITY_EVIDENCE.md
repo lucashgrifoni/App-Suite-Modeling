@@ -176,7 +176,7 @@ API keys/OAuth2/mTLS + testes de autorização + OpenAPI/UI alinhados ao fluxo c
 
 ## 6. Semgrep
 
-- Job `sast-semgrep` em `security-ci-cd.yml`: `semgrep==1.163.0` instalado via pip (fixado), configs `p/security-audit`, `p/github-actions` e `rules/semgrep/appsec-runtime-footguns.yml`, sobre a raiz do repositório.
+- Job `sast-semgrep` em `security-ci-cd.yml`: `semgrep==1.188.0` e dependências fixados por hash em `requirements-semgrep.txt`, configs `p/security-audit`, `p/github-actions` e `rules/semgrep/appsec-runtime-footguns.yml`, sobre a raiz do repositório.
 - Severidades carregadas: `WARNING` **e** `ERROR` — `--severity` é um filtro repetível, e um único `--severity WARNING` deixaria cair todas as regras de severidade alta.
 - Exclusões: **`.semgrepignore`** na raiz (artefactos, `node_modules`, `.venv`, etc.).
 - Política de triagem, `nosemgrep` e evolução: **[`SEMGREP_POLICY.md`](architecture/SEMGREP_POLICY.md)**.
