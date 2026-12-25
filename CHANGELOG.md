@@ -10,8 +10,7 @@ This project follows **Keep a Changelog** and **Semantic Versioning**.
 
 ### Fixed
 
-- Read `<<: [*a, *b]` with the right precedence. PyYAML 6.0.4 let the last mapping win, so a component could load with the wrong criticality. That version is now refused.
-- Refuse a mapping with two `<<` keys. PyYAML 6.0.5 keeps only the last one, so everything the first one brought disappeared without a warning.
+- Read YAML inheritance (`<<`) correctly. With PyYAML 6.0.4, `<<: [*a, *b]` let the last mapping win. With 6.0.5 this still happens when both inherit from the same base, and the first of two `<<` in one mapping is lost. An asset with `business_criticality: high` could load as `low` with no warning.
 
 ### Security
 

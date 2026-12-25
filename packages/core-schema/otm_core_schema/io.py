@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from yaml.constructor import ConstructorError
 from yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
 
 from otm_core_schema.document import ThreatModelDocument
@@ -71,14 +72,6 @@ def _limit_from_env(name: str, default: int) -> int:
     return value
 
 
-def _duplicate_key_error(key: Any, key_node: Node, fix: str) -> ValueError:
-    mark = key_node.start_mark
-    return ValueError(
-        f"duplicate key {key!r} at line {mark.line + 1}, column {mark.column + 1}: "
-        f"YAML would silently keep only the last block and discard the first. {fix}"
-    )
-
-
 class _BoundedSafeLoader(yaml.SafeLoader):
     """`SafeLoader` que contabiliza o custo expandido dos aliases e recusa chaves duplicadas."""
 
@@ -111,21 +104,43 @@ class _BoundedSafeLoader(yaml.SafeLoader):
             except TypeError:  # pragma: no cover - defensive: chave não-hashable
                 continue
             if duplicated:
-                raise _duplicate_key_error(key, key_node, "Merge the two blocks into one.")
+                mark = key_node.start_mark
+                raise ValueError(
+                    f"duplicate key {key!r} at line {mark.line + 1}, column {mark.column + 1}: "
+                    "YAML would silently keep only the last block and discard the first. "
+                    "Merge the two blocks into one."
+                )
             seen.add(key)
         return super().construct_mapping(node, deep=deep)
 
     def flatten_mapping(self, node: MappingNode) -> None:
-        """Recusa dois `<<` no mesmo mapeamento, pela mesma razão que `construct_mapping`.
+        """Resolve o `<<` pela regra que o PyYAML seguia até à 6.0.3.
 
-        Até à 6.0.4 o PyYAML juntava os dois. A 6.0.5 fica só com o último, e o que o primeiro
-        trazia desaparece sem aviso. A verificação é feita aqui, e não em `construct_mapping`,
-        porque um mapeamento herdado por outro é achatado antes de ser construído: quando chega
-        a vez dele, o `<<` repetido já não existe.
+        Em `<<: [*a, *b]` vence o primeiro da lista. A 6.0.5 dá a vitória ao segundo quando os
+        dois herdam da mesma base, e de dois `<<` no mesmo mapeamento guarda só o último. Nada
+        avisa: um ativo com `business_criticality: high` carregava como `low`.
+
+        O dicionário fica com o último par de cada chave, por isso quem tem precedência entra no
+        fim. Os pares herdados cabem no tecto de nós: `compose_node` já contou cada alias.
         """
-        merges = [key_node for key_node, _ in node.value if key_node.tag == "tag:yaml.org,2002:merge"]
-        if len(merges) > 1:
-            raise _duplicate_key_error("<<", merges[1], "Use one `<<: [*a, *b]`; the first mapping listed wins.")
+        own: list[tuple[Node, Node]] = []
+        inherited: list[tuple[Node, Node]] = []
+        for key_node, value_node in node.value:
+            if key_node.tag != "tag:yaml.org,2002:merge":
+                own.append((key_node, value_node))
+                continue
+            sources = value_node.value if isinstance(value_node, SequenceNode) else [value_node]
+            for source in reversed(sources):
+                if not isinstance(source, MappingNode):
+                    raise ConstructorError(
+                        "while constructing a mapping",
+                        node.start_mark,
+                        f"expected a mapping for merging, but found {source.id}",
+                        source.start_mark,
+                    )
+                self.flatten_mapping(source)
+                inherited.extend(source.value)
+        node.value = inherited + own
         super().flatten_mapping(node)
 
     def __init__(self, stream: Any) -> None:
