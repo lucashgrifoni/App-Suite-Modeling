@@ -376,7 +376,7 @@ runs:
     # the gate's verdict must not decide whether findings are visible.
     - name: Upload SARIF
       if: ${{ always() && steps.analyze.outcome == 'success' && inputs.upload-sarif == 'true' && inputs.sarif-out != '' }}
-      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
       with:
         sarif_file: ${{ inputs.working-directory }}/${{ inputs.sarif-out }}
         # Configurável porque `model` é um ficheiro só: modelar três serviços é correr esta action
