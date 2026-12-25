@@ -8,6 +8,10 @@ This project follows **Keep a Changelog** and **Semantic Versioning**.
 
 ## [Unreleased]
 
+### Security
+
+- Update the test dependency jsdom to 31.3.0. This covers CVE-2026-133245 in parse5.
+
 ## [7.10.2]
 
 ### Fixed
