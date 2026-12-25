@@ -2,7 +2,7 @@
 # adapted to this monorepo's real manifests:
 #   - github-actions : / (refreshes the SHA pins used by the workflows)
 #   - pip            : / (pyproject.toml / requirements-dev.txt)
-#   - npm            : /apps/web (React UI) and /gitpage (landing site)
+#   - npm            : /apps/web (React UI)
 #
 # Conventions applied across every ecosystem:
 #   - groups   : batch minor/patch bumps into fewer reviewable PRs.
@@ -128,48 +128,3 @@ updates:
       # openapi-typescript 7.x declares peer typescript@^5.x; TS 6 breaks npm ci.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-
-  # ---------------------------------------------------------------------------
-  # Landing site (gitpage). Same Vite grouping rationale as apps/web.
-  # ---------------------------------------------------------------------------
-  - package-ecosystem: "npm"
-    directory: "/gitpage"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-      timezone: "America/Sao_Paulo"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "npm"
-    commit-message:
-      prefix: "build"
-      include: "scope"
-    cooldown:
-      default-days: 7
-      semver-minor-days: 7
-      semver-patch-days: 3
-    groups:
-      vite-ecosystem:
-        patterns:
-          - "vite"
-          - "@vitejs/plugin-react"
-      npm-production:
-        dependency-type: "production"
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-      npm-development:
-        dependency-type: "development"
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"

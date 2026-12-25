@@ -369,29 +369,7 @@ A new component is not done until:
 
 ---
 
-## 11. Open divergence: the landing page runs a different palette
-
-`gitpage/` (the GitHub Pages site) does **not** use this design system. It defines its own palette in `gitpage/tailwind.config.js` and `gitpage/src/index.css`:
-
-| Token | Hex | Role |
-|---|---|---|
-| `--color-midnight` | `#0c124c` | Ground (deep indigo, **not** the product's green-black) |
-| `--color-mist` | `#d5d8dd` | Body text |
-| `--color-mint` | `#08b98b` | Accent (**not** `#30B27F`) |
-| `--color-slate` | `#5a6876` | Muted |
-| `--color-steel` | `#7c8394` | Muted |
-| `--semantic-surface-deep` | `#0a0e38` | Elevated ground |
-| font | Inter | vs. DM Sans + Outfit in the product |
-
-Verified contrast on `midnight`: mist **12.18** ✅ · mint **6.90** ✅ · steel **4.58** ✅ · slate **3.05** ❌ (fails AA as text; passes the 3:1 non-text bar).
-
-**Two consequences.** First, an accessibility one: `--color-slate` must be restricted to non-text decorative use, or raised to `#8b95a5` (**5.75:1**). Second, a brand one: a visitor moving from the landing page to the app crosses an indigo→green ground shift and an Inter→DM Sans shift. That is a brand-coherence decision, not a bug — it belongs to `brand`, not to this document. This design system records the divergence and takes no position on which side should move.
-
-A stale `gitpage/ds-bundle/` from a June design-sync run is present with an **empty `tokens/` directory** and a `_ds_needs_recompile` marker. It is not a source of truth and should not be read as one.
-
----
-
-## 12. Machine-readable token export
+## 11. Machine-readable token export
 
 Paste-ready for a design tool. Dark theme is the reference; light overrides follow. This mirrors the current `apps/web/src/index.css` — not a target state.
 
