@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import logging
 
-import httpx
+import httpx2
 import pytest
 
 pytest.importorskip("fastapi")
@@ -66,7 +66,7 @@ def client() -> TestClient:
     return TestClient(app, raise_server_exceptions=False)
 
 
-def _upload(client: TestClient, route: str, data: bytes, name: str = "artifact.yaml") -> httpx.Response:
+def _upload(client: TestClient, route: str, data: bytes, name: str = "artifact.yaml") -> httpx2.Response:
     return client.post(f"/v1/imports/{route}", files={"file": (name, data, "application/octet-stream")})
 
 

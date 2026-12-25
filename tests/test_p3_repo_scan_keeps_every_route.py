@@ -1,4 +1,4 @@
-"""`otm import repo` não pode perder rotas — é a superfície que ele existe para descobrir.
+r"""`otm import repo` não pode perder rotas — é a superfície que ele existe para descobrir.
 
 `_dedupe_inferences` remove duplicados por `(kind, message)`. A mensagem da rota JavaScript é
 `Rota HTTP encontrada em \`app.js\`` — igual para **todas** as rotas do mesmo ficheiro, porque o

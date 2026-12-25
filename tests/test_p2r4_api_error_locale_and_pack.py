@@ -28,7 +28,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from otm_core_schema import load_document_from_yaml_path
 
@@ -53,7 +53,7 @@ def _doc() -> dict[str, Any]:
     return load_document_from_yaml_path(_MINIMAL).model_dump(mode="json", by_alias=True)
 
 
-def _message(r: httpx.Response) -> str:
+def _message(r: httpx2.Response) -> str:
     return str(r.json()["detail"]["message"])
 
 
@@ -62,7 +62,7 @@ def _in_english(message: str) -> bool:
     return not any(tell in lowered for tell in _PORTUGUESE_TELLS)
 
 
-def _upload(client: TestClient, route: str, data: bytes, locale: str) -> httpx.Response:
+def _upload(client: TestClient, route: str, data: bytes, locale: str) -> httpx2.Response:
     return client.post(
         f"/v1/imports/{route}",
         files={"file": ("artifact.yaml", data, "application/yaml")},

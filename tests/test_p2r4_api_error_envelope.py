@@ -28,7 +28,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from otm_core_schema import load_document_from_yaml_path
 
@@ -76,7 +76,7 @@ def _doc() -> dict[str, Any]:
     return load_document_from_yaml_path(_MINIMAL).model_dump(mode="json", by_alias=True)
 
 
-def _post_raw(client: TestClient, route: str, raw: bytes) -> httpx.Response:
+def _post_raw(client: TestClient, route: str, raw: bytes) -> httpx2.Response:
     return client.post(route, content=raw, headers={"content-type": "application/json"})
 
 

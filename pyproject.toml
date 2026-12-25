@@ -67,7 +67,9 @@ report = ["xhtml2pdf>=0.2.15", "reportlab>=4.0.4,<6"]
 dev = [
   "pytest>=7.4",
   "pytest-cov>=4.0",
-  "httpx>=0.26",
+  # TestClient added support for httpx2 in Starlette 1.2.0.
+  "starlette>=1.2.0",
+  "httpx2>=2.0.0,<3",
   "ruff>=0.3",
   "mypy>=1.8",
   "types-PyYAML>=6.0.12",
