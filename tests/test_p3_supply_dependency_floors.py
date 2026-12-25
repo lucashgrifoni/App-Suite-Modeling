@@ -57,6 +57,12 @@ _VERIFIED_FLOORS = {
     "typer": "0.16",
 }
 
+#: First release without the reported vulnerabilities, and the locks that install the package.
+_LOCKED_SECURITY_FIXES = {
+    "pyyaml": ("6.0.5", ("requirements.txt", "requirements-ci.txt", "requirements-cli.txt")),
+    "python-multipart": ("0.0.36", ("requirements.txt", "requirements-ci.txt")),
+}
+
 #: The two the `dev` extra also declares, because the tests import the CLI.
 _SHARED_WITH_DEV_EXTRA = ("typer", "click")
 
@@ -90,12 +96,15 @@ def test_the_base_dependency_set_has_not_changed_without_a_measurement() -> None
     assert sorted(_base()) == sorted(_VERIFIED_FLOORS)
 
 
-@pytest.mark.parametrize("lock", ["requirements.txt", "requirements-ci.txt", "requirements-cli.txt"])
-def test_every_lock_carries_the_pyyaml_security_fix(lock: str) -> None:
-    """CVE-2026-142207 is fixed in 6.0.5. The API image and the release checks install these files."""
-    pinned = re.findall(r"^pyyaml==(\S+)", (_ROOT / lock).read_text(encoding="utf-8"), re.MULTILINE)
+@pytest.mark.parametrize(
+    ("lock", "name", "fixed"),
+    [(lock, name, fixed) for name, (fixed, locks) in _LOCKED_SECURITY_FIXES.items() for lock in locks],
+)
+def test_every_lock_carries_the_security_fix(lock: str, name: str, fixed: str) -> None:
+    """The API image, CI and the release checks install exactly what these files pin."""
+    pinned = re.findall(rf"^{re.escape(name)}==(\S+)", (_ROOT / lock).read_text(encoding="utf-8"), re.MULTILINE)
     assert len(pinned) == 1
-    assert Version(pinned[0]) >= Version("6.0.5")
+    assert Version(pinned[0]) >= Version(fixed)
 
 
 @pytest.mark.parametrize("name", _SHARED_WITH_DEV_EXTRA)
