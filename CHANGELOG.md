@@ -8,6 +8,10 @@ This project follows **Keep a Changelog** and **Semantic Versioning**.
 
 ## [Unreleased]
 
+### Removed
+
+- Remove the project site and its GitHub Pages deployment.
+
 ### Security
 
 - Update the test dependency jsdom to 31.3.0. This covers CVE-2026-133245 in parse5.

@@ -47,7 +47,6 @@ Qualquer **movimentação física** desses caminhos exige atualizar `tool.setupt
 ├── examples/              # Modelos `.otm.yaml` e cenários reproduzíveis
 ├── fixtures/              # Dados de teste compartilhados (quando existirem)
 ├── contracts/             # Artefatos de contrato (ex.: snapshots OpenAPI) conforme uso do repo
-├── gitpage/               # Site estático Vite para GitHub Pages (pipeline dedicada)
 ├── docs/                  # Arquitetura, ADRs, guias operacionais, evidência de CI/segurança
 ├── docker-compose.yml
 ├── pyproject.toml

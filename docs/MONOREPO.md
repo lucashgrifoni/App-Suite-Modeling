@@ -45,7 +45,6 @@ Mapa lógico detalhado (camadas × domínios): ver também [`REPOSITORY_LAYOUT.m
 │   └── screenshots/
 ├── examples/               # Modelos TaC e snippets reproduzíveis
 ├── fixtures/               # Dados de teste partilhados (quando existirem)
-├── gitpage/               # Site estático (GitHub Pages), build Vite separado de apps/web
 ├── packages/               # Bibliotecas Python reutilizáveis (domínio); ver pyproject packages.find
 │   ├── core-schema/        # Schema canônico (Pydantic), I/O YAML/JSON
 │   ├── explainability/     # Contratos / utilitários de explicabilidade

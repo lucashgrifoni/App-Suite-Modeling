@@ -36,10 +36,6 @@ paths = [
   '''(^|/)\.mypy_cache/''',
   '''(^|/)\.ruff_cache/''',
   '''(^|/)\.pytest_cache/''',
-  # Caches locais do gitpage: `.design-sync/.cache/` guarda respostas JSON de revisão de
-  # design cujas strings longas disparam `generic-api-key`. Ambos são gitignored.
-  '''^gitpage/\.design-sync/''',
-  '''^gitpage/\.ds-sync/''',
   # Lockfiles: hashes de integridade em massa, ruído garantido em regras de entropia. O
   # conteúdo que interessa neles (versões, registry) é auditado por SCA, não por secret scan.
   '''(^|/)package-lock\.json$''',
