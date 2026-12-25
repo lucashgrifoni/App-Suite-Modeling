@@ -162,12 +162,11 @@ def _otm_not_imported(text: str, doc: ThreatModelDocument) -> list[str]:
     exit 0. Counting the source against the produced document keeps this honest without
     duplicating the bridge's internal id-remapping rules.
     """
-    try:
-        raw = yaml.safe_load(text)
-    except yaml.YAMLError:  # pragma: no cover - the conversion above already parsed this text
-        return []
-    if not isinstance(raw, dict):  # pragma: no cover - import_otm_text rejects a non-mapping root
-        return []
+    from otm_artifact_import._yamljson import load_object_from_text
+
+    # The reader the conversion used. Plain PyYAML 6.0.5 drops the first of two `<<`, and the
+    # note about what it carried with it.
+    raw = load_object_from_text(text)
 
     notes: list[str] = []
     for key, noun in (("threats", "threat"), ("mitigations", "mitigation")):

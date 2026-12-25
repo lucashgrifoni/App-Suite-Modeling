@@ -87,6 +87,22 @@ def test_import_otm_notes_name_every_dropped_category(tmp_path: Path) -> None:
     assert "risk" in joined, "OTM 0-100 risk attributes have no canonical equivalent"
 
 
+def test_import_otm_notes_count_what_two_merge_keys_bring(tmp_path: Path) -> None:
+    """Plain PyYAML 6.0.5 keeps only the last `<<`, so the risk block vanished without a note."""
+    src = tmp_path / "anchors.otm.yaml"
+    src.write_text(
+        "otmVersion: 0.2.0\n"
+        "project: {id: p, name: P}\n"
+        "x-risk: &risk {risk: {trustRating: 10}}\n"
+        "x-type: &type {type: web-service}\n"
+        "components:\n"
+        "  - {id: c-api, name: API, <<: *risk, <<: *type}\n",
+        encoding="utf-8",
+    )
+    _, notes = import_otm(src)
+    assert any("1 risk/tag attribute block" in note for note in notes)
+
+
 def test_import_otm_still_returns_the_canonical_yaml(tmp_path: Path) -> None:
     """The conversion contract itself is unchanged — only the reporting is new."""
     yaml_text, _notes = import_otm(_src(tmp_path))
