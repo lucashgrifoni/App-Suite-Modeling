@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from yaml.constructor import ConstructorError
 from yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
 
 from otm_core_schema.document import ThreatModelDocument
@@ -111,6 +112,36 @@ class _BoundedSafeLoader(yaml.SafeLoader):
                 )
             seen.add(key)
         return super().construct_mapping(node, deep=deep)
+
+    def flatten_mapping(self, node: MappingNode) -> None:
+        """Resolve o `<<` pela regra que o PyYAML seguia até à 6.0.3.
+
+        Em `<<: [*a, *b]` vence o primeiro da lista. A 6.0.5 dá a vitória ao segundo quando os
+        dois herdam da mesma base, e de dois `<<` no mesmo mapeamento guarda só o último. Nada
+        avisa: um ativo com `business_criticality: high` carregava como `low`.
+
+        O dicionário fica com o último par de cada chave, por isso quem tem precedência entra no
+        fim. Os pares herdados cabem no tecto de nós: `compose_node` já contou cada alias.
+        """
+        own: list[tuple[Node, Node]] = []
+        inherited: list[tuple[Node, Node]] = []
+        for key_node, value_node in node.value:
+            if key_node.tag != "tag:yaml.org,2002:merge":
+                own.append((key_node, value_node))
+                continue
+            sources = value_node.value if isinstance(value_node, SequenceNode) else [value_node]
+            for source in reversed(sources):
+                if not isinstance(source, MappingNode):
+                    raise ConstructorError(
+                        "while constructing a mapping",
+                        node.start_mark,
+                        f"expected a mapping for merging, but found {source.id}",
+                        source.start_mark,
+                    )
+                self.flatten_mapping(source)
+                inherited.extend(source.value)
+        node.value = inherited + own
+        super().flatten_mapping(node)
 
     def __init__(self, stream: Any) -> None:
         super().__init__(stream)

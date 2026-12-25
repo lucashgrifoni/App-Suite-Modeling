@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-import yaml
+from otm_artifact_import._yamljson import iter_yaml_documents
 
 _HTTP_METHODS = frozenset(
     {"get", "post", "put", "patch", "delete", "options", "head", "trace"},
@@ -233,13 +233,11 @@ def build_helm_import_signals_corpus(text: str) -> str:
     parts: list[str] = []
     # tenta carregar múltiplos docs YAML (Chart.yaml + values.yaml concatenados)
     try:
-        docs = [d for d in yaml.safe_load_all(text) if isinstance(d, dict)]
-    except yaml.YAMLError:  # pragma: no cover - defensive: malformed manifest tolerated
+        docs = list(iter_yaml_documents(text))
+    except ValueError:
         docs = []
 
     for d in docs:
-        if not isinstance(d, dict):
-            continue  # pragma: no cover - defensive guard
         if {"apiVersion", "name", "version"} <= set(d.keys()):
             parts.extend(_helm_chart_parts(d))
         else:

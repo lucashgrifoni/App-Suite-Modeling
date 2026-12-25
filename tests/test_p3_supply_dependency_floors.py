@@ -16,10 +16,11 @@ case except where noted):
     typer==0.16.0   otm --help / otm validate / otm analyze all exit 0
     pyyaml==6.0     no wheel for CPython 3.11 or 3.12; source build fails with
                     "'build_ext' object has no attribute 'cython_sources'"
-    pyyaml==6.0.1   installs and runs
+    pyyaml==6.0.4   runs, and so does every release before it, with CVE-2026-142207
+    pyyaml==6.0.5   installs and runs
     pydantic==2.5   runs (emits pydantic's own `model_` protected-namespace UserWarning)
     rich==13.7      runs
-    combined floors typer==0.16.0 click==8.2.0 pydantic==2.5 pyyaml==6.0.1 rich==13.7 -> all green
+    combined floors typer==0.16.0 click==8.2.0 pydantic==2.5 pyyaml==6.0.5 rich==13.7 -> all green
 
 The measurement itself needs venvs and a network, so it cannot live in this suite. What lives here
 is the thing that decays: the *record*. These tests fail if a floor moves, if a base dependency
@@ -33,6 +34,7 @@ would be an unmeasured promise pointing the other way.
 
 from __future__ import annotations
 
+import re
 import tomllib
 from importlib.metadata import version as installed_version
 from pathlib import Path
@@ -50,9 +52,15 @@ _PYPROJECT = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"
 _VERIFIED_FLOORS = {
     "click": "8.2",
     "pydantic": "2.5",
-    "pyyaml": "6.0.1",
+    "pyyaml": "6.0.5",
     "rich": "13.7",
     "typer": "0.16",
+}
+
+#: First release without the reported vulnerabilities, and the locks that install the package.
+_LOCKED_SECURITY_FIXES = {
+    "pyyaml": ("6.0.5", ("requirements.txt", "requirements-ci.txt", "requirements-cli.txt")),
+    "python-multipart": ("0.0.36", ("requirements.txt", "requirements-ci.txt")),
 }
 
 #: The two the `dev` extra also declares, because the tests import the CLI.
@@ -86,6 +94,17 @@ def test_each_base_dependency_declares_the_measured_floor(name: str, expected: s
 def test_the_base_dependency_set_has_not_changed_without_a_measurement() -> None:
     """A new base dependency needs its own floor measured, not inherited by accident."""
     assert sorted(_base()) == sorted(_VERIFIED_FLOORS)
+
+
+@pytest.mark.parametrize(
+    ("lock", "name", "fixed"),
+    [(lock, name, fixed) for name, (fixed, locks) in _LOCKED_SECURITY_FIXES.items() for lock in locks],
+)
+def test_every_lock_carries_the_security_fix(lock: str, name: str, fixed: str) -> None:
+    """The API image, CI and the release checks install exactly what these files pin."""
+    pinned = re.findall(rf"^{re.escape(name)}==(\S+)", (_ROOT / lock).read_text(encoding="utf-8"), re.MULTILINE)
+    assert len(pinned) == 1
+    assert Version(pinned[0]) >= Version(fixed)
 
 
 @pytest.mark.parametrize("name", _SHARED_WITH_DEV_EXTRA)

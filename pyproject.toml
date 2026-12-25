@@ -31,17 +31,16 @@ authors = [{ name = "Open Threat Model contributors" }]
 #                landing anywhere in [0.12.3, 0.15.3] — common, since Typer is a widespread
 #                transitive dependency — got a dead console script from the advertised install
 #                line, from `action.yml`'s pinned install and from the pre-commit hook.
-#   pyyaml>=6.0.1  PyYAML 6.0 publishes no wheel for CPython 3.11 or 3.12, and building it from
-#                source fails on modern Cython (`'build_ext' object has no attribute
-#                'cython_sources'`), so the declared floor could not be installed on any Python
-#                this project supports (`requires-python = ">=3.11"`). 6.0.1 installs and runs.
+#   pyyaml>=6.0.5  6.0.4 and earlier take quadratic time to read a long base-60 integer
+#                (CVE-2026-142207), and neither pip nor uv replaces an installed version that the
+#                floor still accepts. 6.0.5 installs and runs.
 #
 # No upper bounds: this is a library, and an upper cap would propagate into every consumer's
 # resolution. The floors are re-verified by tests/test_p3_supply_dependency_floors.py, which fails
 # if one moves without the measurement being redone.
 dependencies = [
   "pydantic>=2.5",
-  "pyyaml>=6.0.1",
+  "pyyaml>=6.0.5",
   "typer>=0.16",
   "rich>=13.7",
   "click>=8.2",
@@ -50,7 +49,7 @@ dependencies = [
 [project.optional-dependencies]
 api = [
   "fastapi>=0.115",
-  "python-multipart>=0.0.18",
+  "python-multipart>=0.0.36",
   "uvicorn[standard]>=0.27",
   # Rate limiting is implemented directly on `limits` (see
   # apps/api/otm_api/middleware_rate_limit.py). slowapi used to provide this, but its

@@ -95,6 +95,16 @@ def test_corpus_terraform_and_helm() -> None:
     assert isinstance(aic.build_helm_import_signals_corpus(helm), str)
 
 
+def test_corpus_helm_reads_every_merge_key() -> None:
+    """Plain PyYAML 6.0.5 keeps only the last `<<` of a mapping."""
+    values = "x: &x {qdrant: enabled}\n<<: *x\ny: &y {replicaCount: 2}\n<<: *y\n"
+    assert {"qdrant", "replicacount"} <= set(aic.build_helm_import_signals_corpus(values).split())
+
+
+def test_corpus_helm_falls_back_to_markers_on_malformed_yaml() -> None:
+    assert aic.build_helm_import_signals_corpus("provider: [openai\n") == "openai"
+
+
 def test_import_openapi_unknown_format() -> None:
     # No `openapi`/`swagger` root key -> "formato desconhecido" path.
     r = oi.import_openapi_text("foo: bar\nbaz: 1\n", filename="not_api.yaml")

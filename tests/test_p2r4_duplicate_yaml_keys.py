@@ -14,6 +14,7 @@ Reproduced before the fix: a document with two `components:` blocks validated wi
 from __future__ import annotations
 
 import pytest
+import yaml
 from otm_core_schema import load_document_from_yaml
 from otm_core_schema.io import safe_load_bounded
 
@@ -122,6 +123,37 @@ def test_an_anchor_override_is_not_a_duplicate() -> None:
     loaded = safe_load_bounded("defaults: &d\n  kind: process\nsvc:\n  <<: *d\n  kind: datastore\n")
 
     assert loaded["svc"]["kind"] == "datastore"
+
+
+@pytest.mark.parametrize(
+    "anchors",
+    [
+        "a: &a {criticality: high}\nb: &b {criticality: low}\n",
+        # PyYAML 6.0.5 returns `low` for the next two: the same key node reaches both mappings.
+        "base: &base {criticality: high}\na: &a {<<: *base}\nb: &b {<<: *base, criticality: low}\n",
+        "a: &a {&key criticality: high}\nb: &b {*key : low}\n",
+    ],
+    ids=["independent", "same-base", "aliased-key"],
+)
+def test_the_first_mapping_of_a_merge_list_wins(anchors: str) -> None:
+    loaded = safe_load_bounded(anchors + "svc:\n  <<: [*a, *b]\n")
+
+    assert loaded["svc"]["criticality"] == "high"
+
+
+def test_two_merge_keys_in_one_mapping_are_both_read() -> None:
+    """PyYAML 6.0.5 keeps only the second, so `kind` vanished without a warning."""
+    loaded = safe_load_bounded(
+        "a: &a {kind: process, criticality: low}\nb: &b {criticality: high}\nsvc: {<<: *a, <<: *b}\n"
+    )
+
+    assert loaded["svc"] == {"kind": "process", "criticality": "high"}
+
+
+@pytest.mark.parametrize("source", ["5", "[1]", "[{a: 1}, text]"])
+def test_a_merge_that_is_not_a_mapping_is_a_yaml_error(source: str) -> None:
+    with pytest.raises(yaml.YAMLError, match="expected a mapping for merging, but found scalar"):
+        safe_load_bounded(f"svc:\n  <<: {source}\n")
 
 
 def test_a_valid_document_still_loads() -> None:

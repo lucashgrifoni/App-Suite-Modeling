@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 
+import pytest
 import yaml
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -124,6 +125,69 @@ def test_snyk_jobs_share_the_verified_cli_installer() -> None:
     for job_id in ("sast-snyk-code", "sca-snyk"):
         install = _step(SECURITY_WF, job_id, "Install Snyk CLI")
         assert install["run"] == "bash scripts/install-snyk-cli.sh"
+
+
+def test_snyk_open_source_reads_the_locked_python_dependencies() -> None:
+    """The job used to test the two npm projects, skip Python with a warning and pass."""
+    setup = _step(SECURITY_WF, "sca-snyk", "Setup Python for the Snyk scan")
+    install = _step(SECURITY_WF, "sca-snyk", "Install the locked Python metadata for the Snyk scan")
+    scan = _step(SECURITY_WF, "sca-snyk", "Run Snyk Open Source scan")
+
+    order = [step["name"] for step in _steps(SECURITY_WF, "sca-snyk")]
+    assert order.index(setup["name"]) < order.index(install["name"]) < order.index(scan["name"])
+    assert setup["with"]["python-version"] == _load(SNYK_POLICY)["language-settings"]["python"]
+    assert "--require-hashes --only-binary :all: " in install["run"]
+    assert " -r requirements.txt" in install["run"]
+
+
+def test_snyk_open_source_cannot_pass_without_scanning() -> None:
+    """The whole command is compared: `--exclude`, `|| true` or a missing flag would leave the job green."""
+    workflow = _load(SECURITY_WF)
+    scan = _step(SECURITY_WF, "sca-snyk", "Run Snyk Open Source scan")
+    assert scan["run"].split() == [
+        "snyk",
+        "test",
+        "--all-projects",
+        "--fail-fast",
+        "--severity-threshold=${{",
+        "env.SNYK_SEVERITY_THRESHOLD",
+        "}}",
+        "--sarif-file-output=snyk-oss.sarif",
+    ]
+    assert workflow["env"]["SNYK_SEVERITY_THRESHOLD"] == "medium"
+    for name in (
+        "Setup Python for the Snyk scan",
+        "Install the locked Python metadata for the Snyk scan",
+        scan["name"],
+    ):
+        step = _step(SECURITY_WF, "sca-snyk", name)
+        assert step["if"] == "${{ steps.snyk_auth.outputs.ok == 'true' }}"
+        assert "continue-on-error" not in step
+    assert "continue-on-error" not in workflow["jobs"]["sca-snyk"]
+
+
+def test_snyk_scan_gets_package_metadata_without_package_code(tmp_path: pathlib.Path) -> None:
+    """The scan starts Python with the token in reach, so no installed code may be importable."""
+    install = _step(SECURITY_WF, "sca-snyk", "Install the locked Python metadata for the Snyk scan")
+    assert install["env"]["SNYK_TOKEN"] == ""
+    pip_stub = """
+    python() {
+      while [ "$1" != "--target" ]; do shift; done
+      mkdir -p "$2/demo" "$2/demo-1.0.dist-info" "$2/bin"
+      touch "$2/demo/__init__.py" "$2/single.py" "$2/hook.pth" "$2/bin/demo" "$2/demo-1.0.dist-info/METADATA"
+    }
+    """
+    github_env = tmp_path / "github-env"
+    result = _run_bash(
+        pip_stub + install["run"],
+        {"RUNNER_TEMP": tmp_path.as_posix(), "GITHUB_ENV": github_env.as_posix()},
+        tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+    target = tmp_path / "snyk-python"
+    assert [path.name for path in target.iterdir()] == ["demo-1.0.dist-info"]
+    assert (target / "demo-1.0.dist-info" / "METADATA").is_file()
+    assert github_env.read_text(encoding="utf-8").strip() == f"PYTHONPATH={target.as_posix()}"
 
 
 def test_snyk_installer_rejects_a_mismatched_download(tmp_path: pathlib.Path) -> None:
@@ -404,9 +468,12 @@ def test_action_install_step_keeps_the_cwd_off_sys_path():
     assert step.get("env", {}).get("PYTHONSAFEPATH") == "1"
 
 
-def test_semgrep_install_keeps_the_cwd_off_sys_path():
-    step = _step(SECURITY_WF, "sast-semgrep", "Install Semgrep")
-    assert step.get("env", {}).get("PYTHONSAFEPATH") == "1"
+@pytest.mark.parametrize(
+    ("job_id", "name"),
+    [("sast-semgrep", "Install Semgrep"), ("sca-snyk", "Install the locked Python metadata for the Snyk scan")],
+)
+def test_pip_steps_keep_the_cwd_off_sys_path(job_id: str, name: str):
+    assert _step(SECURITY_WF, job_id, name).get("env", {}).get("PYTHONSAFEPATH") == "1"
 
 
 # ---------------------------------------------------------------------------------------
