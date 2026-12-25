@@ -16,6 +16,7 @@ This project follows **Keep a Changelog** and **Semantic Versioning**.
 
 - Require PyYAML 6.0.5 or later. This covers CVE-2026-142207, where the time to read a long base-60 integer grew with the square of its length.
 - Require python-multipart 0.0.36 or later for the API. This covers CVE-2026-149228, where padding after an upload boundary was read one byte at a time, CVE-2026-154331 and CVE-2026-154999.
+- Update the test dependency jsdom to 31.3.0. This covers CVE-2026-133245 in parse5.
 - Include the Python dependencies in the Snyk Open Source check, and fail the check when a project cannot be read.
 
 ## [7.10.2]
