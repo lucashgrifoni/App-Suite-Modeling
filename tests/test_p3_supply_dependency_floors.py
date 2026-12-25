@@ -16,10 +16,11 @@ case except where noted):
     typer==0.16.0   otm --help / otm validate / otm analyze all exit 0
     pyyaml==6.0     no wheel for CPython 3.11 or 3.12; source build fails with
                     "'build_ext' object has no attribute 'cython_sources'"
-    pyyaml==6.0.1   installs and runs
+    pyyaml==6.0.4   runs, and so does every release before it, with CVE-2026-142207
+    pyyaml==6.0.5   installs and runs
     pydantic==2.5   runs (emits pydantic's own `model_` protected-namespace UserWarning)
     rich==13.7      runs
-    combined floors typer==0.16.0 click==8.2.0 pydantic==2.5 pyyaml==6.0.1 rich==13.7 -> all green
+    combined floors typer==0.16.0 click==8.2.0 pydantic==2.5 pyyaml==6.0.5 rich==13.7 -> all green
 
 The measurement itself needs venvs and a network, so it cannot live in this suite. What lives here
 is the thing that decays: the *record*. These tests fail if a floor moves, if a base dependency
@@ -51,7 +52,7 @@ _PYPROJECT = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"
 _VERIFIED_FLOORS = {
     "click": "8.2",
     "pydantic": "2.5",
-    "pyyaml": "6.0.1",
+    "pyyaml": "6.0.5",
     "rich": "13.7",
     "typer": "0.16",
 }
@@ -87,12 +88,6 @@ def test_each_base_dependency_declares_the_measured_floor(name: str, expected: s
 def test_the_base_dependency_set_has_not_changed_without_a_measurement() -> None:
     """A new base dependency needs its own floor measured, not inherited by accident."""
     assert sorted(_base()) == sorted(_VERIFIED_FLOORS)
-
-
-def test_the_manifest_refuses_the_pyyaml_release_that_misreads_merges() -> None:
-    """6.0.4 installs and runs, so a floor alone would accept it. It returns the wrong inherited value."""
-    assert not _base()["pyyaml"].specifier.contains("6.0.4")
-    assert _base()["pyyaml"].specifier.contains("6.0.5")
 
 
 @pytest.mark.parametrize("lock", ["requirements.txt", "requirements-ci.txt", "requirements-cli.txt"])

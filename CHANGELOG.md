@@ -14,7 +14,7 @@ This project follows **Keep a Changelog** and **Semantic Versioning**.
 
 ### Security
 
-- Update PyYAML to 6.0.5 in the locks used by CI, the API image and the release checks. This covers CVE-2026-142207, where the time to read a long base-60 integer grew with the square of its length.
+- Require PyYAML 6.0.5 or later. This covers CVE-2026-142207, where the time to read a long base-60 integer grew with the square of its length.
 - Include the Python dependencies in the Snyk Open Source check, and fail the check when a project cannot be read.
 
 ## [7.10.2]
